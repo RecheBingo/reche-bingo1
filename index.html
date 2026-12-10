@@ -69,9 +69,27 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 16px 28p
 </section>
 </main>
 <footer>Reche Bingo · ነፃ የሙከራ ስሪት · ለሙከራ ብቻ</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
+const firebaseConfig = {
+  apiKey: "PASTE_FULL_API_KEY",
+  authDomain: "reche-bingo1.firebaseapp.com",
+  databaseURL: "https://reche-bingo1-default-rtdb.firebaseio.com/",
+  projectId: "reche-bingo1",
+  storageBucket: "PASTE_FULL_STORAGE_BUCKET",
+  messagingSenderId: "PASTE_FULL_MESSAGING_SENDER_ID",
+  appId: "PASTE_FULL_APP_ID",
+  measurementId: "PASTE_FULL_MEASUREMENT_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
 const $=id=>document.getElementById(id);
 let card=[],called=[],current=null,wonLine=false,wonFull=false;
+
 function rng(seed){let x=seed>>>0;return()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296}}
 function makeCard(seed){
  const r=rng(seed), cols=[];
@@ -83,8 +101,27 @@ function makeCard(seed){
  return out;
 }
 function seedFor(){let h=$('hotel').value;let n=Number($('cardNo').value);return (h.split('').reduce((a,ch)=>a+ch.charCodeAt(0),0)*1009+n*7919)>>>0}
+
+function syncToFirebase(eventName){
+ const hotel=$('hotel').value;
+ const cardNo=Number($('cardNo').value);
+ if(!db||!hotel||!cardNo)return;
+ db.ref(`rooms/${hotel}/card_${cardNo}`).set({
+  hotel,
+  cardNo,
+  card,
+  called,
+  current,
+  wonLine,
+  wonFull,
+  event: eventName,
+  updatedAt: Date.now()
+ }).catch(err=>console.error('Firebase sync error:',err));
+}
+
 function loadCard(){let n=Number($('cardNo').value);if(!Number.isInteger(n)||n<1||n>500){alert('ከ1 እስከ 500 ያለ የካርቴላ ቁጥር ያስገቡ።');return}
  card=makeCard(seedFor());called=[];current=null;wonLine=false;wonFull=false;render();$('status').className='status';$('status').textContent='ካርቴላ ተዘጋጅቷል። ጨዋታውን ይጀምሩ።';$('drawLabel').textContent='ጨዋታው ዝግጁ ነው';$('currentBall').textContent='—';$('drawBtn').disabled=false;
+ syncToFirebase('loadCard');
 }
 function hasLine(){
  const marked=i=>i===12||called.includes(card[i]);
@@ -112,12 +149,13 @@ function draw(){if(!card.length){loadCard()}if(called.length>=75)return;
  if(msg){$('status').className='status win';$('status').textContent=msg;}
  else if(!wonLine){$('status').className='status';$('status').textContent='ጨዋታው ቀጥሏል። ቁጥሮችን ይከታተሉ።'}
  if(called.length===75)$('drawBtn').disabled=true;
+ syncToFirebase('draw');
 }
 $('loadCard').addEventListener('click',loadCard);
 $('hotel').addEventListener('change',loadCard);
 $('cardNo').addEventListener('change',loadCard);
 $('drawBtn').addEventListener('click',draw);
-$('resetBtn').addEventListener('click',()=>{if(!card.length)loadCard();else{called=[];wonLine=false;wonFull=false;$('currentBall').textContent='—';$('drawLabel').textContent='ጨዋታው እንደገና ተጀምሯል';$('status').className='status';$('status').textContent='አዲስ ዙር ተጀምሯል።';$('drawBtn').disabled=false;render()}});
+$('resetBtn').addEventListener('click',()=>{if(!card.length)loadCard();else{called=[];wonLine=false;wonFull=false;$('currentBall').textContent='—';$('drawLabel').textContent='ጨዋታው እንደገና ተጀምሯል';$('status').className='status';$('status').textContent='አዲስ ዙር ተጀምሯል።';$('drawBtn').disabled=false;render();syncToFirebase('reset')}});
 loadCard();
 </script>
 </body></html>
