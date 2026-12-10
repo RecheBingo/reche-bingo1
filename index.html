@@ -14,6 +14,9 @@ header{background:linear-gradient(120deg,#172554,#1d4ed8);color:white;padding:22
 main{max-width:900px;margin:-12px auto 40px;padding:0 14px}
 .panel{background:white;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 8px 25px #0f172a0d}
 h2{font-size:18px;margin:0 0 14px;color:var(--navy)}
+.card-head-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.card-head-row h2{margin:0}
+.card-badge{background:var(--sky);color:#1e40af;padding:6px 12px;border-radius:999px;font-weight:800;font-size:14px}
 label{display:block;font-weight:700;font-size:14px;margin:10px 0 6px}
 select,input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:11px;font:inherit;background:white}
 .controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -68,7 +71,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 16px 28p
 </section>
 
 <section class="panel">
+<div class="card-head-row">
 <h2>የእኔ ካርቴላ</h2>
+<div class="card-badge" id="cardNoBadge">ካርቴላ ቁጥር: #1</div>
+</div>
 <div class="grid" id="cardGrid" aria-label="Bingo card"></div>
 <div class="small" style="margin-top:10px">B = 1–15 · I = 16–30 · N = 31–45 · G = 46–60 · O = 61–75</div>
 </section>
@@ -96,7 +102,7 @@ const AUTO_DRAW_MS = 3000;
 const AUTO_RESTART_SEC = 6;
 
 const $=id=>document.getElementById(id);
-let card=[],called=[],current=null,wonLine=false,wonFull=false;
+let card=[],activeCardNo=1,called=[],current=null,wonLine=false,wonFull=false;
 let autoPlay=true;
 let drawTimer=null;
 let restartTimer=null;
@@ -112,11 +118,16 @@ function makeCard(seed){
  const out=[];for(let row=0;row<5;row++)for(let col=0;col<5;col++)out.push(row===2&&col===2?0:cols[col][row]);
  return out;
 }
-function seedFor(){let h=$('hotel').value;let n=Number($('cardNo').value);return (h.split('').reduce((a,ch)=>a+ch.charCodeAt(0),0)*1009+n*7919)>>>0}
+function seedFor(cardNum){let h=$('hotel').value;let n=Number(cardNum);return (h.split('').reduce((a,ch)=>a+ch.charCodeAt(0),0)*1009+n*7919)>>>0}
+
+function updateCardNumberDisplay(cardNum){
+ activeCardNo=Number(cardNum);
+ $('cardNoBadge').textContent=`ካርቴላ ቁጥር: #${activeCardNo}`;
+}
 
 function syncToFirebase(eventName){
  const hotel=$('hotel').value;
- const cardNo=Number($('cardNo').value);
+ const cardNo=activeCardNo;
  if(!db||!hotel||!cardNo)return;
  db.ref(`rooms/${hotel}/card_${cardNo}`).set({
   hotel,
@@ -162,12 +173,12 @@ function scheduleAutoRestart(reasonText){
  if(restartTimer||countdownInterval)return;
  let left=AUTO_RESTART_SEC;
  $('status').className='status win';
- $('status').textContent=`${reasonText} ከ ${left} ሰከንድ በኋላ ጨዋታው ራሱ እንደገና ይጀምራል...`;
+ $('status').textContent=`[ካርቴላ #${activeCardNo}] ${reasonText} ከ ${left} ሰከንድ በኋላ ጨዋታው ራሱ እንደገና ይጀምራል...`;
 
  countdownInterval=setInterval(()=>{
   left-=1;
   if(left>0){
-   $('status').textContent=`${reasonText} ከ ${left} ሰከንድ በኋላ ጨዋታው ራሱ እንደገና ይጀምራል...`;
+   $('status').textContent=`[ካርቴላ #${activeCardNo}] ${reasonText} ከ ${left} ሰከንድ በኋላ ጨዋታው ራሱ እንደገና ይጀምራል...`;
   }
  },1000);
 
@@ -184,10 +195,11 @@ function resetRound(eventName='reset'){
  current=null;
  wonLine=false;
  wonFull=false;
+ updateCardNumberDisplay(activeCardNo);
  $('currentBall').textContent='—';
- $('drawLabel').textContent='አዲስ ዙር ተጀምሯል';
+ $('drawLabel').textContent=`ካርቴላ #${activeCardNo} · አዲስ ዙር ተጀምሯል`;
  $('status').className='status';
- $('status').textContent=autoPlay?'Auto-Play (3s) እየሰራ ነው። ቁጥሮችን ይከታተሉ።':'አዲስ ዙር ተጀምሯል።';
+ $('status').textContent=autoPlay?`ካርቴላ #${activeCardNo} ተዘጋጅቷል። Auto-Play (3s) እየሰራ ነው።`:`ካርቴላ #${activeCardNo} ተዘጋጅቷል። አዲስ ዙር ተጀምሯል።`;
  $('drawBtn').disabled=false;
  render();
  syncToFirebase(eventName);
@@ -198,15 +210,16 @@ function loadCard(){
  let n=Number($('cardNo').value);
  if(!Number.isInteger(n)||n<1||n>500){alert('ከ1 እስከ 500 ያለ የካርቴላ ቁጥር ያስገቡ።');return}
  clearTimers();
- card=makeCard(seedFor());
+ updateCardNumberDisplay(n);
+ card=makeCard(seedFor(activeCardNo));
  called=[];
  current=null;
  wonLine=false;
  wonFull=false;
  render();
  $('status').className='status';
- $('status').textContent=autoPlay?'ካርቴላ ተዘጋጅቷል። Auto-Play (3s) ጀምሯል።':'ካርቴላ ተዘጋጅቷል። ጨዋታውን ይጀምሩ።';
- $('drawLabel').textContent='ጨዋታው ዝግጁ ነው';
+ $('status').textContent=autoPlay?`ካርቴላ ቁጥር #${activeCardNo} ተዘጋጅቷል። Auto-Play (3s) ጀምሯል።`:`ካርቴላ ቁጥር #${activeCardNo} ተዘጋጅቷል። ጨዋታውን ይጀምሩ።`;
+ $('drawLabel').textContent=`ካርቴላ #${activeCardNo} · ጨዋታው ዝግጁ ነው`;
  $('currentBall').textContent='—';
  $('drawBtn').disabled=false;
  syncToFirebase('loadCard');
@@ -223,6 +236,7 @@ function hasLine(){
 }
 
 function render(){
+ updateCardNumberDisplay(activeCardNo);
  const g=$('cardGrid');g.innerHTML='';
  ['B','I','N','G','O'].forEach(x=>{let d=document.createElement('div');d.className='cell head';d.textContent=x;g.appendChild(d)});
  for(let i=0;i<25;i++){let d=document.createElement('div');let v=card[i];d.className='cell'+(v===0?' free':'')+(v!==0&&called.includes(v)?' hit':'');d.textContent=v===0?'FREE':v;g.appendChild(d)}
@@ -231,14 +245,14 @@ function render(){
 }
 
 function draw(isAuto=false){
- if(!card.length){card=makeCard(seedFor());}
+ if(!card.length){card=makeCard(seedFor(activeCardNo));}
  if(called.length>=75||wonFull)return;
  let remaining=Array.from({length:75},(_,i)=>i+1).filter(n=>!called.includes(n));
  let n=remaining[Math.floor(Math.random()*remaining.length)];
  called.push(n);
  current=n;
  $('currentBall').textContent=n;
- $('drawLabel').textContent=isAuto?'የወጣው ቁጥር (Auto 3s)':'የወጣው ቁጥር';
+ $('drawLabel').textContent=isAuto?`ካርቴላ #${activeCardNo} · የወጣው ቁጥር (Auto 3s)`:`ካርቴላ #${activeCardNo} · የወጣው ቁጥር`;
  render();
 
  let msg='';
@@ -256,10 +270,10 @@ function draw(isAuto=false){
   scheduleAutoRestart('75ቱም ቁጥሮች ወጥተዋል።');
  } else if(msg){
   $('status').className='status win';
-  $('status').textContent=msg;
+  $('status').textContent=`[ካርቴላ #${activeCardNo}] ${msg}`;
  } else if(!wonLine){
   $('status').className='status';
-  $('status').textContent='ጨዋታው ቀጥሏል። ቁጥሮችን ይከታተሉ።';
+  $('status').textContent=`[ካርቴላ #${activeCardNo}] ጨዋታው ቀጥሏል። ቁጥሮችን ይከታተሉ።`;
  }
 }
 
@@ -273,11 +287,11 @@ $('autoPlayBtn').addEventListener('click',()=>{
  if(autoPlay&&!wonFull&&called.length<75&&!restartTimer){
   startAutoDrawLoop();
   $('status').className='status';
-  $('status').textContent='Auto-Play (3s) በርቷል።';
+  $('status').textContent=`[ካርቴላ #${activeCardNo}] Auto-Play (3s) በርቷል።`;
  } else if(!autoPlay){
   if(drawTimer){clearInterval(drawTimer);drawTimer=null;}
   $('status').className='status';
-  $('status').textContent='Auto-Play ቆሟል። በእጅ መጫወት ወይም እንደገና ማስጀመር ይችላሉ።';
+  $('status').textContent=`[ካርቴላ #${activeCardNo}] Auto-Play ቆሟል። በእጅ መጫወት ወይም እንደገና ማስጀመር ይችላሉ።`;
  }
  syncToFirebase('toggle_autoplay');
 });
