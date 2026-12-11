@@ -28,7 +28,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .status{padding:12px;border-radius:12px;background:#eff6ff;color:#1e40af;font-weight:700;margin-top:14px}
 .status.win{background:#dcfce7;color:#166534}
 .ballbox{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.ball{width:70px;height:70px;border-radius:50%;display:grid;place-items:center;background:#fef3c7;color:#92400e;font-size:25px;font-weight:900;border:4px solid #fbbf24}
+.ball{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;background:#fef3c7;color:#92400e;font-size:22px;font-weight:900;border:4px solid #fbbf24}
 .small{font-size:13px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .cell{aspect-ratio:1;border-radius:10px;background:#f1f5f9;display:grid;place-items:center;font-weight:800;font-size:clamp(15px,3.8vw,22px);position:relative}
@@ -44,7 +44,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 16px 28p
 </style>
 </head>
 <body>
-<header><div class="wrap"><div class="brand">🎯 Reche Bingo</div><div class="sub">75 ቁጥር የቢንጎ ጨዋታ · Auto-Play (3s) &amp; Auto-Restart</div></div></header>
+<header><div class="wrap"><div class="brand">🎯 Reche Bingo</div><div class="sub">75 ቁጥር የቢንጎ ጨዋታ · በድምፅ የሚጠራ (Auto 3s)</div></div></header>
 <main>
 <section class="panel">
 <h2>ወደ ጨዋታው ይግቡ</h2>
@@ -55,7 +55,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 16px 28p
 <div><label for="cardNo">የካርቴላ ቁጥር ይምረጡ (1–500)</label><input id="cardNo" type="number" min="1" max="500" value="1"></div>
 </div>
 <div class="actions"><button class="secondary" id="loadCard">ካርቴላ አሳይ</button></div>
-<div class="small" style="margin-top:8px">እያንዳንዱ የካርቴላ ቁጥር በዚህ ገጽ ውስጥ ቋሚ ካርቴላ ያሳያል።</div>
+<div class="small" style="margin-top:8px">ድምፅ እንዲሰማ መጀመሪያ ስክሪኑ ላይ አንዴ ይንኩ ወይም «🔊 ድምፅ» የሚለውን ይጫኑ።</div>
 </section>
 
 <section class="panel">
@@ -64,6 +64,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 16px 28p
 <div class="actions">
 <button class="primary" id="drawBtn">ቀጣይ ቁጥር አውጣ</button>
 <button class="auto-on" id="autoPlayBtn">Auto-Play: ON (3s)</button>
+<button class="auto-on" id="voiceBtn">🔊 ድምፅ: ON</button>
 <button class="dark" id="resetBtn">እንደገና ጀምር</button>
 </div>
 <div id="status" class="status">ካርቴላ ይምረጡና ጨዋታውን ይጀምሩ።</div>
@@ -79,7 +80,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 16px 28p
 <div class="small" style="margin-top:10px">B = 1–15 · I = 16–30 · N = 31–45 · G = 46–60 · O = 61–75</div>
 </section>
 </main>
-<footer>Reche Bingo · Auto-Play (3s) &amp; Auto-Restart</footer>
+<footer>Reche Bingo · Auto-Play (3s) &amp; Voice Caller</footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -104,9 +105,48 @@ const AUTO_RESTART_SEC = 6;
 const $=id=>document.getElementById(id);
 let card=[],activeCardNo=1,called=[],current=null,wonLine=false,wonFull=false;
 let autoPlay=true;
+let voiceEnabled=true;
 let drawTimer=null;
 let restartTimer=null;
 let countdownInterval=null;
+
+function letterFor(n){
+ if(n<=15)return 'B';
+ if(n<=30)return 'I';
+ if(n<=45)return 'N';
+ if(n<=60)return 'G';
+ return 'O';
+}
+
+function formatCall(n){
+ return `${letterFor(n)}-${n}`;
+}
+
+function speakText(text){
+ if(!voiceEnabled || !('speechSynthesis' in window)) return;
+ try{
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US';
+  u.rate = 0.95;
+  u.pitch = 1.05;
+  u.volume = 1.0;
+  window.speechSynthesis.speak(u);
+ }catch(e){
+  console.warn('Voice error:', e);
+ }
+}
+
+function speakNumber(n){
+ const letter = letterFor(n);
+ speakText(`${letter}, ${n}`);
+}
+
+function updateVoiceButton(){
+ const btn=$('voiceBtn');
+ btn.textContent=voiceEnabled?'🔊 ድምፅ: ON':'🔇 ድምፅ: OFF';
+ btn.className=voiceEnabled?'auto-on':'secondary';
+}
 
 function rng(seed){let x=seed>>>0;return()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296}}
 function makeCard(seed){
@@ -241,7 +281,7 @@ function render(){
  ['B','I','N','G','O'].forEach(x=>{let d=document.createElement('div');d.className='cell head';d.textContent=x;g.appendChild(d)});
  for(let i=0;i<25;i++){let d=document.createElement('div');let v=card[i];d.className='cell'+(v===0?' free':'')+(v!==0&&called.includes(v)?' hit':'');d.textContent=v===0?'FREE':v;g.appendChild(d)}
  $('countLabel').textContent=`${called.length} / 75 ቁጥሮች ወጥተዋል`;
- $('calledList').innerHTML=called.length?called.slice().reverse().map((v,i)=>`<span class="chip ${i===0?'latest':''}">${v}</span>`).join(''):'<span class="small">ገና ቁጥር አልወጣም።</span>';
+ $('calledList').innerHTML=called.length?called.slice().reverse().map((v,i)=>`<span class="chip ${i===0?'latest':''}">${formatCall(v)}</span>`).join(''):'<span class="small">ገና ቁጥር አልወጣም።</span>';
 }
 
 function draw(isAuto=false){
@@ -251,14 +291,15 @@ function draw(isAuto=false){
  let n=remaining[Math.floor(Math.random()*remaining.length)];
  called.push(n);
  current=n;
- $('currentBall').textContent=n;
+ $('currentBall').textContent=formatCall(n);
  $('drawLabel').textContent=isAuto?`ካርቴላ #${activeCardNo} · የወጣው ቁጥር (Auto 3s)`:`ካርቴላ #${activeCardNo} · የወጣው ቁጥር`;
  render();
+ speakNumber(n);
 
  let msg='';
  if(!wonLine&&hasLine()){wonLine=true;msg='🎉 Line Bingo! አንድ መስመር ሞልቷል!';}
  const full=card.every((v,i)=>i===12||called.includes(v));
- if(!wonFull&&full){wonFull=true;msg+=(msg?' ':'')+'🏆 Full House! ሙሉ ካርቴላ ተሞልቷል!';}
+ if(!wonFull&&full){wonFull=true;msg+=(msg?' ':'')+'🏆 Full House! ሙሉ ካርቴላ ተሞልቷል!';speakText('Bingo! Full House!');}
 
  if(called.length===75){$('drawBtn').disabled=true;}
 
@@ -281,6 +322,16 @@ $('loadCard').addEventListener('click',loadCard);
 $('hotel').addEventListener('change',loadCard);
 $('cardNo').addEventListener('change',loadCard);
 $('drawBtn').addEventListener('click',()=>draw(false));
+$('voiceBtn').addEventListener('click',()=>{
+ voiceEnabled=!voiceEnabled;
+ updateVoiceButton();
+ if(voiceEnabled){
+  if(current)speakNumber(current);
+  else speakText('Voice enabled');
+ }else if('speechSynthesis' in window){
+  window.speechSynthesis.cancel();
+ }
+});
 $('autoPlayBtn').addEventListener('click',()=>{
  autoPlay=!autoPlay;
  updateAutoPlayButton();
@@ -297,6 +348,7 @@ $('autoPlayBtn').addEventListener('click',()=>{
 });
 $('resetBtn').addEventListener('click',()=>resetRound('reset'));
 
+updateVoiceButton();
 updateAutoPlayButton();
 loadCard();
 </script>
