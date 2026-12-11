@@ -1,3 +1,4 @@
+import re
 import time
 import requests
 import telebot
@@ -83,13 +84,10 @@ def cancel_keyboard() -> ReplyKeyboardMarkup:
     return kb
 
 
-def parse_amount_and_details(text: str):
-    """ከተጻፈው ጽሁፍ የብር መጠን ለማውጣት ይሞክራል (ካልተገኘ None ይመልሳል)"""
-    import re
+def parse_amount(text: str):
     matches = re.findall(r"(?<!\d)(\d+(?:\.\d+)?)(?!\d)", text.replace(",", ""))
     if not matches:
         return None
-    # ብዙ ቁጥሮች ካሉ በተለምዶ የብር መጠን ገደብ ውስጥ ያለውን ወይም የመጀመሪያውን እንይዛለን
     for m in matches:
         val = float(m)
         if 1 <= val <= 1000000:
@@ -117,7 +115,7 @@ def handle_start(message):
 @bot.message_handler(func=lambda m: m.text == "❌ ሰርዝ (Cancel)")
 def handle_cancel(message):
     user_states.pop(message.from_user.id, None)
-    bot.send_message(message.chat.id, "ተሰርዟል። ወደ ዋናው ሜኑ ተመልሰዋል።", reply_markup=main_menu_keyboard())
+    bot.send_message(message.chat.id, "መመዝገቡ ተሰርዟል። ወደ ዋናው ሜኑ ተመልሰዋል።", reply_markup=main_menu_keyboard())
 
 
 @bot.message_handler(func=lambda m: m.text == "💰 Balance")
@@ -139,13 +137,13 @@ def handle_deposit(message):
     u = message.from_user
     user_states[u.id] = {"mode": "deposit"}
     text = (
-        "💳 *ገቢ ማድረጊያ (Deposit)*\n\n"
+        "📥 *የገቢ መመዝገቢያ (Deposit Registration)*\n\n"
         f"📱 *Telebirr:* `{TELEBIRR_PHONE}` ({TELEBIRR_NAME})\n"
         f"🏦 *CBE Birr:* `{CBE_ACCOUNT}` ({CBE_NAME})\n\n"
         "1️⃣ ከላይ ባለው አካውንት ብር ይላኩ\n"
-        "2️⃣ የላኩትን *የብር መጠን* እና *የደረሰኝ ኮድ / SMS* በአንድ መልዕክት እዚህ ይላኩ\n"
-        "   (ለምሳሌ፦ `100 ብር - FT26345XXXXX`)\n"
-        "3️⃣ አድሚኑ ሲያጸድቅ ሂሳብዎ ወዲያውኑ ይጨምራል"
+        "2️⃣ የላኩትን *የብር መጠን* እና *የደረሰኝ ኮድ / SMS* በአንድ መልዕክት እዚህ ያስገቡ\n"
+        "   (ለምሳሌ፦ `100 ብር - FT26345XXXXX`)\n\n"
+        "ለመመዝገብ መረጃዎን ይላኩ ወይም *❌ ሰርዝ (Cancel)* ይጫኑ።"
     )
     bot.send_message(message.chat.id, text, parse_mode="Markdown", reply_markup=cancel_keyboard())
 
@@ -157,10 +155,11 @@ def handle_withdraw(message):
     bal = get_user_balance(u.id, full_name)
     user_states[u.id] = {"mode": "withdraw"}
     text = (
-        "💸 *ወጪ ማውጫ (Withdraw)*\n\n"
+        "📤 *የወጪ መመዝገቢያ (Withdraw Registration)*\n\n"
         f"💰 *የአሁኑ ቀሪ ሂሳብዎ:* `{bal} ብር`\n\n"
-        "የሚያወጡትን *የብር መጠን* እና *የመቀበያ ስልክ / CBE አካውንት* በአንድ መልዕክት ይላኩ\n"
-        "(ለምሳሌ፦ `50 ብር - Telebirr 09XXXXXXXX`)"
+        "የሚያወጡትን *የብር መጠን* እና *የመቀበያ ስልክ / CBE አካውንት* በአንድ መልዕክት ያስገቡ\n"
+        "(ለምሳሌ፦ `50 ብር - Telebirr 09XXXXXXXX`)\n\n"
+        "ለመመዝገብ መረጃዎን ይላኩ ወይም *❌ ሰርዝ (Cancel)* ይጫኑ።"
     )
     bot.send_message(message.chat.id, text, parse_mode="Markdown", reply_markup=cancel_keyboard())
 
@@ -199,7 +198,7 @@ def handle_contact(message):
 
 
 @bot.message_handler(func=lambda m: m.from_user.id in user_states)
-def handle_tx_input(message):
+def handle_registration_input(message):
     u = message.from_user
     state = user_states.get(u.id)
     if not state:
@@ -210,7 +209,7 @@ def handle_tx_input(message):
     full_name = " ".join([x for x in [u.first_name, u.last_name] if x]) or (u.username or "ተጫዋች")
     username_str = f"@{u.username}" if u.username else "የለውም"
     bal = get_user_balance(u.id, full_name)
-    amount = parse_amount_and_details(raw_text)
+    amount = parse_amount(raw_text)
 
     if amount is None or amount <= 0:
         bot.send_message(
@@ -222,10 +221,10 @@ def handle_tx_input(message):
         return
 
     if mode == "deposit":
-        tx_id = f"dep_{u.id}_{int(time.time())}"
-        tx_data = {
-            "txId": tx_id,
-            "type": "deposit",
+        reg_id = f"dep_reg_{u.id}_{int(time.time())}"
+        reg_data = {
+            "regId": reg_id,
+            "type": "deposit_registration",
             "userId": u.id,
             "userName": full_name,
             "username": u.username or "",
@@ -235,27 +234,30 @@ def handle_tx_input(message):
             "createdAt": int(time.time() * 1000),
         }
         try:
-            requests.put(f"{DB_URL}/deposits/{tx_id}.json", json=tx_data, timeout=8)
+            requests.put(f"{DB_URL}/deposit_registrations/{reg_id}.json", json=reg_data, timeout=8)
+            requests.put(f"{DB_URL}/deposits/{reg_id}.json", json=reg_data, timeout=8)
         except Exception as e:
-            print("Deposit DB error:", e)
+            print("Deposit registration DB error:", e)
 
         user_states.pop(u.id, None)
         bot.send_message(
             message.chat.id,
-            f"✅ *የገቢ ጥያቄዎ ተልኳል!*\n"
-            f"💵 *መጠን:* `{amount} ብር`\n"
-            "አድሚኑ ሲያረጋግጥ ሂሳብዎ ወዲያውኑ ይጨምራል።",
+            f"✅ *የገቢ መመዝገቢያዎ ተመዝግቧል!*\n"
+            f"🆔 *መመዝገቢያ ቁጥር:* `{reg_id}`\n"
+            f"💵 *የገቢ መጠን:* `{amount} ብር`\n"
+            "አድሚኑ ሲያጸድቅ ሂሳብዎ ወዲያውኑ ይጨምራል።",
             parse_mode="Markdown",
             reply_markup=main_menu_keyboard(),
         )
 
         admin_kb = InlineKeyboardMarkup()
         admin_kb.add(
-            InlineKeyboardButton("✅ አጽድቅ (Approve)", callback_data=f"dep_ok:{tx_id}"),
-            InlineKeyboardButton("❌ ውድቅ አድርግ", callback_data=f"dep_no:{tx_id}"),
+            InlineKeyboardButton("✅ አጽድቅ (Approve)", callback_data=f"dep_ok:{reg_id}"),
+            InlineKeyboardButton("❌ ውድቅ አድርግ", callback_data=f"dep_no:{reg_id}"),
         )
         admin_msg = (
-            "📥 *አዲስ የገቢ (Deposit) ጥያቄ!*\n\n"
+            "📥 *አዲስ የገቢ መመዝገቢያ (Deposit Registration)!*\n\n"
+            f"🆔 *Reg ID:* `{reg_id}`\n"
             f"👤 *ተጫዋች:* {full_name} ({username_str})\n"
             f"🆔 *User ID:* `{u.id}`\n"
             f"💰 *የአሁን ባላንስ:* `{bal} ብር`\n"
@@ -278,10 +280,10 @@ def handle_tx_input(message):
             )
             return
 
-        tx_id = f"wdr_{u.id}_{int(time.time())}"
-        tx_data = {
-            "txId": tx_id,
-            "type": "withdraw",
+        reg_id = f"wdr_reg_{u.id}_{int(time.time())}"
+        reg_data = {
+            "regId": reg_id,
+            "type": "withdraw_registration",
             "userId": u.id,
             "userName": full_name,
             "username": u.username or "",
@@ -291,15 +293,17 @@ def handle_tx_input(message):
             "createdAt": int(time.time() * 1000),
         }
         try:
-            requests.put(f"{DB_URL}/withdrawals/{tx_id}.json", json=tx_data, timeout=8)
+            requests.put(f"{DB_URL}/withdraw_registrations/{reg_id}.json", json=reg_data, timeout=8)
+            requests.put(f"{DB_URL}/withdrawals/{reg_id}.json", json=reg_data, timeout=8)
         except Exception as e:
-            print("Withdraw DB error:", e)
+            print("Withdraw registration DB error:", e)
 
         user_states.pop(u.id, None)
         bot.send_message(
             message.chat.id,
-            f"📤 *የወጪ ጥያቄዎ ተልኳል!*\n"
-            f"💵 *መጠን:* `{amount} ብር`\n"
+            f"📤 *የወጪ መመዝገቢያዎ ተመዝግቧል!*\n"
+            f"🆔 *መመዝገቢያ ቁጥር:* `{reg_id}`\n"
+            f"💵 *የወጪ መጠን:* `{amount} ብር`\n"
             "አድሚኑ ሲያጸድቅ ክፍያው ይላክልዎታል።",
             parse_mode="Markdown",
             reply_markup=main_menu_keyboard(),
@@ -307,11 +311,12 @@ def handle_tx_input(message):
 
         admin_kb = InlineKeyboardMarkup()
         admin_kb.add(
-            InlineKeyboardButton("✅ ወጪ አጽድቅ", callback_data=f"wdr_ok:{tx_id}"),
-            InlineKeyboardButton("❌ ውድቅ አድርግ", callback_data=f"wdr_no:{tx_id}"),
+            InlineKeyboardButton("✅ ወጪ አጽድቅ", callback_data=f"wdr_ok:{reg_id}"),
+            InlineKeyboardButton("❌ ውድቅ አድርግ", callback_data=f"wdr_no:{reg_id}"),
         )
         admin_msg = (
-            "📤 *አዲስ የወጪ (Withdraw) ጥያቄ!*\n\n"
+            "📤 *አዲስ የወጪ መመዝገቢያ (Withdraw Registration)!*\n\n"
+            f"🆔 *Reg ID:* `{reg_id}`\n"
             f"👤 *ተጫዋች:* {full_name} ({username_str})\n"
             f"🆔 *User ID:* `{u.id}`\n"
             f"💰 *የአሁን ባላንስ:* `{bal} ብር`\n"
@@ -334,33 +339,34 @@ def handle_admin_callback(call):
     if ":" not in data:
         return
 
-    action, tx_id = data.split(":", 1)
+    action, reg_id = data.split(":", 1)
 
     if action.startswith("dep_"):
         try:
-            r = requests.get(f"{DB_URL}/deposits/{tx_id}.json", timeout=8)
-            tx = r.json()
+            r = requests.get(f"{DB_URL}/deposit_registrations/{reg_id}.json", timeout=8)
+            reg = r.json()
         except Exception as e:
-            print("Fetch deposit error:", e)
+            print("Fetch deposit registration error:", e)
             bot.answer_callback_query(call.id, "ዳታቤዝ ስህተት አጋጥሟል።", show_alert=True)
             return
 
-        if not isinstance(tx, dict):
-            bot.answer_callback_query(call.id, "ጥያቄው አልተገኘም።", show_alert=True)
+        if not isinstance(reg, dict):
+            bot.answer_callback_query(call.id, "መመዝገቢያው አልተገኘም።", show_alert=True)
             return
 
-        if tx.get("status") != "pending":
-            bot.answer_callback_query(call.id, f"ይህ ጥያቄ ቀድሞ ({tx.get('status')}) ተወስኖበታል።", show_alert=True)
+        if reg.get("status") != "pending":
+            bot.answer_callback_query(call.id, f"ይህ መመዝገቢያ ቀድሞ ({reg.get('status')}) ተወስኖበታል።", show_alert=True)
             return
 
-        uid = int(tx["userId"])
-        amt = int(round(float(tx["amount"])))
+        uid = int(reg["userId"])
+        amt = int(round(float(reg["amount"])))
 
         if action == "dep_ok":
-            curr_bal = get_user_balance(uid, tx.get("userName") or "ተጫዋች")
+            curr_bal = get_user_balance(uid, reg.get("userName") or "ተጫዋች")
             new_bal = curr_bal + amt
             set_user_balance(uid, new_bal)
-            requests.patch(f"{DB_URL}/deposits/{tx_id}.json", json={"status": "approved"}, timeout=8)
+            requests.patch(f"{DB_URL}/deposit_registrations/{reg_id}.json", json={"status": "approved"}, timeout=8)
+            requests.patch(f"{DB_URL}/deposits/{reg_id}.json", json={"status": "approved"}, timeout=8)
             bot.answer_callback_query(call.id, f"✅ {amt} ብር ጸድቋል!")
             bot.edit_message_text(
                 f"{call.message.text}\n\n✅ *ጸድቋል (Approved)* — አዲስ ባላንስ: `{new_bal} ብር`",
@@ -371,7 +377,7 @@ def handle_admin_callback(call):
             try:
                 bot.send_message(
                     uid,
-                    f"✅ *የገቢ ጥያቄዎ ጸድቋል!*\n"
+                    f"✅ *የገቢ መመዝገቢያዎ ጸድቋል!*\n"
                     f"💵 የተጨመረ ብር: `+{amt} ብር`\n"
                     f"💰 የአሁኑ ቀሪ ሂሳብዎ: `{new_bal} ብር`",
                     parse_mode="Markdown",
@@ -380,7 +386,8 @@ def handle_admin_callback(call):
                 print("Notify user deposit ok error:", e)
 
         elif action == "dep_no":
-            requests.patch(f"{DB_URL}/deposits/{tx_id}.json", json={"status": "rejected"}, timeout=8)
+            requests.patch(f"{DB_URL}/deposit_registrations/{reg_id}.json", json={"status": "rejected"}, timeout=8)
+            requests.patch(f"{DB_URL}/deposits/{reg_id}.json", json={"status": "rejected"}, timeout=8)
             bot.answer_callback_query(call.id, "❌ ውድቅ ተደርጓል።")
             bot.edit_message_text(
                 f"{call.message.text}\n\n❌ *ውድቅ ተደርጓል (Rejected)*",
@@ -391,7 +398,7 @@ def handle_admin_callback(call):
             try:
                 bot.send_message(
                     uid,
-                    f"❌ *የገቢ ጥያቄዎ ተቀባይነት አላገኘም (Rejected)*\n"
+                    f"❌ *የገቢ መመዝገቢያዎ ተቀባይነት አላገኘም (Rejected)*\n"
                     f"💵 መጠን: `{amt} ብር`\n"
                     "ለተጨማሪ መረጃ አድሚኑን ያነጋግሩ።",
                     parse_mode="Markdown",
@@ -401,32 +408,33 @@ def handle_admin_callback(call):
 
     elif action.startswith("wdr_"):
         try:
-            r = requests.get(f"{DB_URL}/withdrawals/{tx_id}.json", timeout=8)
-            tx = r.json()
+            r = requests.get(f"{DB_URL}/withdraw_registrations/{reg_id}.json", timeout=8)
+            reg = r.json()
         except Exception as e:
-            print("Fetch withdrawal error:", e)
+            print("Fetch withdraw registration error:", e)
             bot.answer_callback_query(call.id, "ዳታቤዝ ስህተት አጋጥሟል።", show_alert=True)
             return
 
-        if not isinstance(tx, dict):
-            bot.answer_callback_query(call.id, "ጥያቄው አልተገኘም።", show_alert=True)
+        if not isinstance(reg, dict):
+            bot.answer_callback_query(call.id, "መመዝገቢያው አልተገኘም።", show_alert=True)
             return
 
-        if tx.get("status") != "pending":
-            bot.answer_callback_query(call.id, f"ይህ ጥያቄ ቀድሞ ({tx.get('status')}) ተወስኖበታል።", show_alert=True)
+        if reg.get("status") != "pending":
+            bot.answer_callback_query(call.id, f"ይህ መመዝገቢያ ቀድሞ ({reg.get('status')}) ተወስኖበታል።", show_alert=True)
             return
 
-        uid = int(tx["userId"])
-        amt = int(round(float(tx["amount"])))
+        uid = int(reg["userId"])
+        amt = int(round(float(reg["amount"])))
 
         if action == "wdr_ok":
-            curr_bal = get_user_balance(uid, tx.get("userName") or "ተጫዋች")
+            curr_bal = get_user_balance(uid, reg.get("userName") or "ተጫዋች")
             if amt > curr_bal:
                 bot.answer_callback_query(call.id, f"⚠️ የተጫዋቹ ባላንስ ({curr_bal} ብር) በቂ አይደለም!", show_alert=True)
                 return
             new_bal = curr_bal - amt
             set_user_balance(uid, new_bal)
-            requests.patch(f"{DB_URL}/withdrawals/{tx_id}.json", json={"status": "approved"}, timeout=8)
+            requests.patch(f"{DB_URL}/withdraw_registrations/{reg_id}.json", json={"status": "approved"}, timeout=8)
+            requests.patch(f"{DB_URL}/withdrawals/{reg_id}.json", json={"status": "approved"}, timeout=8)
             bot.answer_callback_query(call.id, f"✅ {amt} ብር ወጪ ጸድቋል!")
             bot.edit_message_text(
                 f"{call.message.text}\n\n✅ *ወጪ ጸድቋል (Approved)* — አዲስ ባላንስ: `{new_bal} ብር`",
@@ -437,7 +445,7 @@ def handle_admin_callback(call):
             try:
                 bot.send_message(
                     uid,
-                    f"✅ *የወጪ ጥያቄዎ ጸድቋል!*\n"
+                    f"✅ *የወጪ መመዝገቢያዎ ጸድቋል!*\n"
                     f"💵 የተከፈለ ብር: `-{amt} ብር`\n"
                     f"💰 የቀረ ሂሳብዎ: `{new_bal} ብር`",
                     parse_mode="Markdown",
@@ -446,7 +454,8 @@ def handle_admin_callback(call):
                 print("Notify user withdraw ok error:", e)
 
         elif action == "wdr_no":
-            requests.patch(f"{DB_URL}/withdrawals/{tx_id}.json", json={"status": "rejected"}, timeout=8)
+            requests.patch(f"{DB_URL}/withdraw_registrations/{reg_id}.json", json={"status": "rejected"}, timeout=8)
+            requests.patch(f"{DB_URL}/withdrawals/{reg_id}.json", json={"status": "rejected"}, timeout=8)
             bot.answer_callback_query(call.id, "❌ ወጪው ውድቅ ተደርጓል።")
             bot.edit_message_text(
                 f"{call.message.text}\n\n❌ *ውድቅ ተደርጓል (Rejected)*",
@@ -457,7 +466,7 @@ def handle_admin_callback(call):
             try:
                 bot.send_message(
                     uid,
-                    f"❌ *የወጪ ጥያቄዎ ውድቅ ተደርጓል (Rejected)*\n"
+                    f"❌ *የወጪ መመዝገቢያዎ ውድቅ ተደርጓል (Rejected)*\n"
                     f"💵 መጠን: `{amt} ብር`\n"
                     "ቀሪ ሂሳብዎ አልተቀነሰም። ለተጨማሪ መረጃ አድሚኑን ያነጋግሩ።",
                     parse_mode="Markdown",
