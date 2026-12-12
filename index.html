@@ -999,3 +999,215 @@ async function submitDeposit() {
     `💵 *የገቢ መጠን:* \`${amt} ብር\`\n` +
     `📝 *ደረሰኝ/ዝርዝር:* \`${details}\``
   );
+
+  $("depAmount").value = "";
+  $("depDetails").value = "";
+  $("depositModal").classList.remove("open");
+  setStatus(`✅ የ ${amt} ብር ገቢ መመዝገቢያዎ ተልኳል! አድሚኑ ሲያጸድቅ ሂሳብዎ ይጨምራል።`, "win");
+}
+
+async function submitWithdraw() {
+  const amt = Number($("wdrAmount").value);
+  const details = $("wdrDetails").value.trim();
+  if (!amt || amt < 10 || !details) {
+    alert("እባክዎ ትክክለኛ የብር መጠን እና የመቀበያ ስልክ/አካውንት ያስገቡ።");
+    return;
+  }
+  if (amt > userBalance) {
+    alert(`ቀሪ ሂሳብዎ (${userBalance} ብር) በቂ አይደለም!`);
+    return;
+  }
+
+  const regId = `wdr_web_${USER_ID}_${Date.now()}`;
+  const payload = {
+    regId, type: "withdraw_registration", source: "webapp",
+    userId: USER_ID, userName: USER_NAME, username: USER_USERNAME,
+    amount: amt, details, status: "pending", createdAt: Date.now()
+  };
+
+  await db.ref(`withdraw_registrations/${regId}`).set(payload);
+  await db.ref(`withdrawals/${regId}`).set(payload);
+  await notifyAdminTelegram(
+    `📤 *አዲስ የወጪ መመዝገቢያ (ከዌብሳይት)!*\n\n` +
+    `🆔 *Reg ID:* \`${regId}\`\n` +
+    `👤 *ተጫዋች:* ${USER_NAME} (${USER_USERNAME || USER_ID})\n` +
+    `🆔 *User ID:* \`${USER_ID}\`\n` +
+    `💰 *የአሁን ባላንስ:* \`${userBalance} ብር\`\n` +
+    `💵 *የወጪ መጠን:* \`${amt} ብር\`\n` +
+    `📝 *መቀበያ:* \`${details}\``
+  );
+
+  $("wdrAmount").value = "";
+  $("wdrDetails").value = "";
+  $("withdrawModal").classList.remove("open");
+  setStatus(`📤 የ ${amt} ብር ወጪ መመዝገቢያዎ ተልኳል! አድሚኑ ሲያጸድቅ ይላክልዎታል።`, "win");
+}
+
+// ====== Admin Panel Logic ======
+function refreshAdminModalView() {
+  $("adminLoginBox").style.display = isAdminUnlocked ? "none" : "block";
+  $("adminDashboardBox").style.display = isAdminUnlocked ? "block" : "none";
+  if (isAdminUnlocked) loadAdminTransactions();
+}
+
+function loadAdminTransactions() {
+  db.ref("deposit_registrations").orderByChild("status").equalTo("pending").once("value", snap => {
+    const val = snap.val();
+    const el = $("admPendingDeposits");
+    if (!val) {
+      el.innerHTML = `<div class="small">ያልጸደቀ የገቢ ጥያቄ የለም።</div>`;
+      return;
+    }
+    el.innerHTML = Object.values(val).map(tx => `
+      <div class="tx-item">
+        <b>${tx.userName}</b> (ID: <code>${tx.userId}</code>)<br>
+        መጠን: <b>${tx.amount} ብር</b> | ዝርዝር: <code>${tx.details}</code>
+        <div class="tx-btns">
+          <button class="green-btn" onclick="adminApproveDep('${tx.regId}','${tx.userId}',${tx.amount})">✅ አጽድቅ</button>
+          <button class="danger-btn" onclick="adminRejectDep('${tx.regId}')">❌ ውድቅ</button>
+        </div>
+      </div>
+    `).join("");
+  });
+
+  db.ref("withdraw_registrations").orderByChild("status").equalTo("pending").once("value", snap => {
+    const val = snap.val();
+    const el = $("admPendingWithdraws");
+    if (!val) {
+      el.innerHTML = `<div class="small">ያልጸደቀ የወጪ ጥያቄ የለም።</div>`;
+      return;
+    }
+    el.innerHTML = Object.values(val).map(tx => `
+      <div class="tx-item">
+        <b>${tx.userName}</b> (ID: <code>${tx.userId}</code>)<br>
+        መጠን: <b>${tx.amount} ብር</b> | መቀበያ: <code>${tx.details}</code>
+        <div class="tx-btns">
+          <button class="primary" onclick="adminApproveWdr('${tx.regId}','${tx.userId}',${tx.amount})">✅ ወጪ አጽድቅ</button>
+          <button class="danger-btn" onclick="adminRejectWdr('${tx.regId}')">❌ ውድቅ</button>
+        </div>
+      </div>
+    `).join("");
+  });
+}
+
+window.adminApproveDep = async (regId, uid, amt) => {
+  const uSnap = await db.ref(`users/${uid}`).once("value");
+  const curr = (uSnap.val() && typeof uSnap.val().balance === "number") ? uSnap.val().balance : 0;
+  await db.ref(`users/${uid}`).update({ balance: curr + Number(amt) });
+  await db.ref(`deposit_registrations/${regId}`).update({ status: "approved" });
+  await db.ref(`deposits/${regId}`).update({ status: "approved" });
+  loadAdminTransactions();
+};
+
+window.adminRejectDep = async (regId) => {
+  await db.ref(`deposit_registrations/${regId}`).update({ status: "rejected" });
+  await db.ref(`deposits/${regId}`).update({ status: "rejected" });
+  loadAdminTransactions();
+};
+
+window.adminApproveWdr = async (regId, uid, amt) => {
+  const uSnap = await db.ref(`users/${uid}`).once("value");
+  const curr = (uSnap.val() && typeof uSnap.val().balance === "number") ? uSnap.val().balance : 0;
+  if (Number(amt) > curr) {
+    alert(`የተጫዋቹ ባላንስ (${curr} ብር) በቂ አይደለም!`);
+    return;
+  }
+  await db.ref(`users/${uid}`).update({ balance: curr - Number(amt) });
+  await db.ref(`withdraw_registrations/${regId}`).update({ status: "approved" });
+  await db.ref(`withdrawals/${regId}`).update({ status: "approved" });
+  loadAdminTransactions();
+};
+
+window.adminRejectWdr = async (regId) => {
+  await db.ref(`withdraw_registrations/${regId}`).update({ status: "rejected" });
+  await db.ref(`withdrawals/${regId}`).update({ status: "rejected" });
+  loadAdminTransactions();
+};
+
+// ====== Event Listeners ======
+$("drawBtn").onclick = () => { unlockAudioOnce(); drawSharedNumber(); };
+$("resetBtn").onclick = () => { unlockAudioOnce(); startNewSharedRound(); };
+$("autoPlayBtn").onclick = () => { unlockAudioOnce(); sharedRoomRef.update({ autoPlay: !roomState.autoPlay }); };
+
+$("voiceBtn").onclick = () => {
+  unlockAudioOnce();
+  if (!voiceEnabled) {
+    voiceEnabled = true;
+    $("voiceBtn").textContent = "🔊 ድምፅ: ON";
+    $("voiceBtn").className = "green-btn";
+  }
+  if (roomState.currentBall) speakCall(roomState.currentBall);
+  else speakAnnouncement("ድምፅ ዝግጁ ነው", "Voice speaker ready");
+};
+
+$("toggleJumpBtn").onclick = () => {
+  const n = Number($("jumpCardInput").value);
+  if (!Number.isInteger(n) || n < 1 || n > 500) {
+    alert("ከ 1 እስከ 500 ያለ ቁጥር ያስገቡ።");
+    return;
+  }
+  toggleCardSelection(n);
+  $("jumpCardInput").value = "";
+};
+
+$("buyCardsBtn").onclick = buySelectedCards;
+
+$("openDepositBtn").onclick = () => $("depositModal").classList.add("open");
+$("closeDepositBtn").onclick = () => $("depositModal").classList.remove("open");
+$("submitDepositBtn").onclick = submitDeposit;
+
+$("openWithdrawBtn").onclick = () => $("withdrawModal").classList.add("open");
+$("closeWithdrawBtn").onclick = () => $("withdrawModal").classList.remove("open");
+$("submitWithdrawBtn").onclick = submitWithdraw;
+
+$("openAdminBtn").onclick = () => {
+  refreshAdminModalView();
+  $("adminModal").classList.add("open");
+};
+$("closeAdminLoginBtn").onclick = () => $("adminModal").classList.remove("open");
+$("closeAdminDashBtn").onclick = () => $("adminModal").classList.remove("open");
+
+$("adminLoginSubmit").onclick = () => {
+  const entered = $("adminPassInput").value;
+  if (entered === ADMIN_PASSWORD) {
+    isAdminUnlocked = true;
+    sessionStorage.setItem("reche_admin_ok", "1");
+    $("adminPassInput").value = "";
+    refreshAdminModalView();
+  } else {
+    alert("❌ የአድሚን የይለፍ ቃል (Password) ትክክል አይደለም!");
+  }
+};
+
+$("adminLogoutBtn").onclick = () => {
+  isAdminUnlocked = false;
+  sessionStorage.removeItem("reche_admin_ok");
+  refreshAdminModalView();
+};
+
+$("admApplyBalBtn").onclick = async () => {
+  const uid = $("admTargetUserId").value.trim();
+  const delta = Number($("admAdjustAmount").value);
+  if (!uid || !delta) {
+    alert("እባክዎ ትክክለኛ User ID እና የብር መጠን ያስገቡ።");
+    return;
+  }
+  const snap = await db.ref(`users/${uid}`).once("value");
+  const curr = (snap.val() && typeof snap.val().balance === "number") ? snap.val().balance : 0;
+  const next = Math.max(0, Math.round(curr + delta));
+  await db.ref(`users/${uid}`).update({ balance: next });
+  $("admAdjustAmount").value = "";
+  alert(`✅ የተጫዋች (${uid}) ባላንስ ወደ ${next} ብር ተስተካክሏል!`);
+};
+
+$("admForceRoundBtn").onclick = () => {
+  startNewSharedRound();
+  alert("🔄 አዲስ የጋራ ዙር ተጀምሯል!");
+};
+
+// Initialize
+initUserSync();
+initSharedRoomSync();
+</script>
+</body>
+</html>
