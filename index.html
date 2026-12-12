@@ -160,7 +160,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:16px;pad
   <section class="panel">
     <div class="sec-head">
       <h2>🎱 የጋራ የቢንጎ መጥሪያ</h2>
-      <span class="badge" id="phaseBadge">ቀጥታ ጨዋታ</span>
+      <span class="badge" id="phaseBadge">የምርጫ ጊዜ: 25s</span>
     </div>
     <div class="ballbox">
       <div class="ball" id="currentBall">—</div>
@@ -176,7 +176,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:16px;pad
       <button class="green-btn" id="voiceBtn">🔊 አማርኛ ድምፅ: ON</button>
       <button class="dark" id="resetBtn">አዲስ የጋራ ዙር</button>
     </div>
-    <div id="status" class="status">ከጋራው 01–500 ሰሌዳ ካርቴላ ይምረጡና ይጫወቱ!</div>
+    <div id="status" class="status">ካርቴላ ለመምረጥ 25 ሰከንድ አለዎት! ከ 01–500 ሰሌዳ ካርቴላ ይምረጡና ይጫወቱ።</div>
     <div class="small" style="margin-top:10px;font-weight:700">የወጡ ቁጥሮች</div>
     <div class="called" id="calledList"><span class="small">ገና ቁጥር አልወጣም።</span></div>
   </section>
@@ -321,6 +321,7 @@ const ADMIN_ID = 7253155766;
 const CARD_PRICE = 10;
 const MAX_CARDS = 3;
 const PRIZE_PERCENT = 0.75;
+const SELECTION_SECONDS = 25;
 const AUTO_DRAW_MS = 3000;
 const AUTO_RESTART_SEC = 6;
 
@@ -352,6 +353,7 @@ let audioCtx = null;
 let audioEl = new Audio();
 audioEl.preload = "auto";
 
+let selectionInterval = null;
 let drawTimer = null;
 let restartTimer = null;
 let countdownInterval = null;
@@ -360,6 +362,7 @@ let isAdminUnlocked = sessionStorage.getItem("reche_admin_ok") === "1";
 
 let roomState = {
   roundNumber: 1,
+  selectionEndsAt: Date.now() + SELECTION_SECONDS * 1000,
   called: [],
   currentBall: null,
   autoPlay: true,
@@ -445,15 +448,17 @@ function playToneCue(n) {
   } catch (e) {}
 }
 
-function speakAmharicPhrase(amText) {
+function speakAmharicPhrase(amText, callNumber = null) {
   if (!voiceEnabled) return;
   if (!amharicVoice && !fallbackVoice) refreshSpeechVoices();
 
-  try {
-    audioEl.pause();
-    audioEl.src = `./audio/call-${roomState.currentBall || 1}.mp3`;
-    audioEl.play().catch(() => {});
-  } catch (e) {}
+  if (callNumber && callNumber >= 1 && callNumber <= 75) {
+    try {
+      audioEl.pause();
+      audioEl.src = `./audio/call-${callNumber}.mp3`;
+      audioEl.play().catch(() => {});
+    } catch (e) {}
+  }
 
   try {
     if ("speechSynthesis" in window) {
@@ -480,7 +485,7 @@ function speakCalledNumberAmharic(n) {
   $("voiceStatusText").textContent = `🎙️ አማርኛ መጥሪያ: ${amText}`;
   if (!voiceEnabled) return;
   playToneCue(n);
-  speakAmharicPhrase(amText);
+  speakAmharicPhrase(amText, n);
 }
 
 // ====== Card Generator ======
@@ -536,12 +541,18 @@ function getMyBoughtCardNos() {
     .sort((a, b) => a - b);
 }
 
+function getRemainingSelectionSeconds() {
+  if (!roomState.selectionEndsAt) return 0;
+  return Math.max(0, Math.ceil((roomState.selectionEndsAt - Date.now()) / 1000));
+}
+
 function initSharedRoomSync() {
   sharedRoomRef.on("value", snap => {
     const data = snap.val();
     if (!data) {
       sharedRoomRef.set({
         roundNumber: 1,
+        selectionEndsAt: Date.now() + SELECTION_SECONDS * 1000,
         called: [],
         currentBall: null,
         autoPlay: true,
@@ -555,6 +566,7 @@ function initSharedRoomSync() {
     const prevRound = roomState.roundNumber;
     roomState = {
       roundNumber: data.roundNumber || 1,
+      selectionEndsAt: data.selectionEndsAt || 0,
       called: Array.isArray(data.called) ? data.called : [],
       currentBall: data.currentBall || null,
       autoPlay: data.autoPlay !== false,
@@ -587,6 +599,7 @@ function renderAllFromSharedState() {
   const totalTakenCount = Object.keys(taken).length;
   const totalPool = totalTakenCount * CARD_PRICE;
   const winnerPrize = Math.floor(totalPool * PRIZE_PERCENT);
+  const selLeft = getRemainingSelectionSeconds();
 
   $("roundBadge").textContent = `የጋራ ዙር #${roomState.roundNumber}`;
   $("totalTakenVal").textContent = `${totalTakenCount} / 500`;
@@ -594,12 +607,15 @@ function renderAllFromSharedState() {
   $("admRoundNo").textContent = roomState.roundNumber;
   $("admTakenCount").textContent = totalTakenCount;
 
-  $("autoPlayBtn").textContent = roomState.autoPlay ? "Auto-Play: ON (3s)" : "Auto-Play: OFF";
+  $("autoPlayBtn").textContent = roomState.autoPlay ? "Auto-Play: ON (25s)" : "Auto-Play: OFF";
   $("autoPlayBtn").className = roomState.autoPlay ? "green-btn" : "secondary";
 
   if (roomState.currentBall) {
     $("currentBall").textContent = formatCall(roomState.currentBall);
     $("drawLabel").textContent = `ዙር #${roomState.roundNumber} · ${formatAmharicCallText(roomState.currentBall)}`;
+  } else if (selLeft > 0 && !roomState.winner) {
+    $("currentBall").textContent = `${selLeft}s`;
+    $("drawLabel").textContent = `የካርቴላ መምረጫ ጊዜ፡ ${selLeft} ሰከንድ ቀርቷል`;
   } else {
     $("currentBall").textContent = "—";
     $("drawLabel").textContent = `ዙር #${roomState.roundNumber} · ዝግጁ ነው`;
@@ -618,8 +634,14 @@ function renderAllFromSharedState() {
   } else if (roomState.called.length >= 75) {
     $("phaseBadge").textContent = "75ቱ አልቀዋል";
     $("phaseBadge").className = "badge red";
+  } else if (selLeft > 0) {
+    $("phaseBadge").textContent = `ምርጫ: ${selLeft}s`;
+    $("phaseBadge").className = "badge gold";
+    if (roomState.called.length === 0) {
+      setStatus(`🎟️ ካርቴላ ለመምረጥ ${selLeft} ሰከንድ ቀርቷል! ከ 01–500 ይምረጡና ይግዙ።`);
+    }
   } else {
-    $("phaseBadge").textContent = roomState.autoPlay ? "Auto-Play (3s)" : "ቀጥታ ጨዋታ";
+    $("phaseBadge").textContent = roomState.autoPlay ? "ቀጥታ ጨዋታ" : "በእጅ ጥሪ";
     $("phaseBadge").className = "badge";
   }
 
@@ -874,7 +896,7 @@ async function verifyBingoClaim(cardNo, numbers, markedSet) {
   speakAmharicPhrase(winText);
 }
 
-// ====== Shared Auto-Play & Auto-Restart ======
+// ====== Shared 25s Selection Countdown, Auto-Play & Auto-Restart ======
 function setStatus(text, type = "") {
   const el = $("status");
   el.textContent = text;
@@ -882,6 +904,7 @@ function setStatus(text, type = "") {
 }
 
 function clearTimers() {
+  if (selectionInterval) { clearInterval(selectionInterval); selectionInterval = null; }
   if (drawTimer) { clearInterval(drawTimer); drawTimer = null; }
   if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
   if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
@@ -889,14 +912,35 @@ function clearTimers() {
 
 function manageTimersFromState() {
   if (roomState.winner) {
+    if (selectionInterval) { clearInterval(selectionInterval); selectionInterval = null; }
     const w = roomState.winner;
     scheduleAutoRestart(`🏆 ${w.userName} በካርቴላ #${w.cardNo} BINGO አሸንፏል (${w.prize} ብር)!`);
     return;
   }
   if (roomState.called.length >= 75) {
+    if (selectionInterval) { clearInterval(selectionInterval); selectionInterval = null; }
     scheduleAutoRestart("75ቱም ቁጥሮች ወጥተዋል!");
     return;
   }
+
+  const selLeft = getRemainingSelectionSeconds();
+  if (selLeft > 0) {
+    if (drawTimer) { clearInterval(drawTimer); drawTimer = null; }
+    if (!selectionInterval) {
+      selectionInterval = setInterval(() => {
+        const left = getRemainingSelectionSeconds();
+        renderAllFromSharedState();
+        if (left <= 0) {
+          clearInterval(selectionInterval);
+          selectionInterval = null;
+          manageTimersFromState();
+        }
+      }, 1000);
+    }
+    return;
+  }
+
+  if (selectionInterval) { clearInterval(selectionInterval); selectionInterval = null; }
   if (roomState.autoPlay) {
     if (!drawTimer && !restartTimer) {
       drawTimer = setInterval(() => drawSharedNumber(), AUTO_DRAW_MS);
@@ -925,6 +969,7 @@ function scheduleAutoRestart(reason) {
 function drawSharedNumber() {
   sharedRoomRef.transaction(curr => {
     if (!curr || curr.winner) return;
+    if (curr.selectionEndsAt && Date.now() < curr.selectionEndsAt) return;
     const calledArr = Array.isArray(curr.called) ? curr.called : [];
     if (calledArr.length >= 75) return;
     if (curr.lastDrawAt && Date.now() - curr.lastDrawAt < 2200) return;
@@ -946,6 +991,7 @@ function startNewSharedRound() {
     const nextRound = (curr && curr.roundNumber ? curr.roundNumber : roomState.roundNumber) + 1;
     return {
       roundNumber: nextRound,
+      selectionEndsAt: Date.now() + SELECTION_SECONDS * 1000,
       called: [],
       currentBall: null,
       autoPlay: curr ? curr.autoPlay !== false : true,
@@ -1118,7 +1164,11 @@ window.adminRejectWdr = async (regId) => {
 };
 
 // ====== Event Listeners ======
-$("drawBtn").onclick = () => { refreshSpeechVoices(); drawSharedNumber(); };
+$("drawBtn").onclick = () => {
+  refreshSpeechVoices();
+  sharedRoomRef.update({ selectionEndsAt: 0 });
+  drawSharedNumber();
+};
 $("resetBtn").onclick = () => { refreshSpeechVoices(); startNewSharedRound(); };
 $("autoPlayBtn").onclick = () => { refreshSpeechVoices(); sharedRoomRef.update({ autoPlay: !roomState.autoPlay }); };
 
