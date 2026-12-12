@@ -19,6 +19,8 @@ header{background:linear-gradient(135deg,#0f172a,#1e3a8a 60%,#2563eb);color:#fff
 .top-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .brand{font-size:24px;font-weight:900;letter-spacing:.2px}
 .sub{opacity:.88;font-size:13px;margin-top:3px}
+.top-actions{display:flex;align-items:center;gap:8px}
+.admin-lock-btn{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35);padding:6px 11px;border-radius:999px;font-size:12px;font-weight:800}
 .wallet-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px;background:rgba(255,255,255,.12);padding:10px;border-radius:14px;backdrop-filter:blur(6px)}
 .w-item{text-align:center}
 .w-lbl{font-size:11px;opacity:.85}
@@ -57,7 +59,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .chip{background:#e2e8f0;border-radius:20px;padding:4px 9px;font-weight:700;font-size:12px}
 .chip.latest{background:var(--gold-bg);color:#92400e;outline:1px solid var(--gold)}
 
-/* Shared Cartela 01-500 Legend & Grid */
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin-bottom:8px;font-weight:700}
 .leg-item{display:flex;align-items:center;gap:4px}
 .dot{width:12px;height:12px;border-radius:4px;display:inline-block}
@@ -81,13 +82,16 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .cell.marked:after{content:"✓";position:absolute;right:4px;top:1px;font-size:10px}
 .bingo-claim-btn{width:100%;margin-top:10px;padding:12px;font-size:15px}
 
-.modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.6);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.65);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
 .modal-backdrop.open{display:flex}
-.modal{background:#fff;border-radius:18px;max-width:440px;width:100%;padding:18px;box-shadow:0 20px 40px rgba(0,0,0,.25)}
+.modal{background:#fff;border-radius:18px;max-width:480px;width:100%;max-height:88vh;overflow-y:auto;padding:18px;box-shadow:0 20px 40px rgba(0,0,0,.28)}
 .modal h3{margin:0 0 10px;color:var(--navy)}
 .modal label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
 .modal input,.modal textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit}
 .acct-box{background:#f1f5f9;padding:10px;border-radius:10px;font-size:13px;line-height:1.5;margin-bottom:8px}
+.tx-item{border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin:8px 0;background:#f8fafc;font-size:13px}
+.tx-btns{display:flex;gap:6px;margin-top:8px}
+.tx-btns button{flex:1;padding:8px;font-size:12px}
 .small{font-size:12px;color:var(--muted)}
 footer{text-align:center;color:var(--muted);font-size:12px;margin-top:18px}
 @media(max-width:560px){
@@ -105,7 +109,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:18px}
         <div class="brand">🎯 Reche Bingo</div>
         <div class="sub" id="playerInfo">ተጫዋች: በመጫን ላይ...</div>
       </div>
-      <span class="badge gold" id="roundBadge">የጋራ ዙር #1</span>
+      <div class="top-actions">
+        <span class="badge gold" id="roundBadge">የጋራ ዙር #1</span>
+        <button class="admin-lock-btn" id="openAdminBtn">🔐 Admin</button>
+      </div>
     </div>
 
     <div class="wallet-bar">
@@ -135,7 +142,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:18px}
 </header>
 
 <main>
-  <!-- 1. የቢንጎ ቁጥር መጥሪያ (Shared Live Caller & Amharic Male Voice) -->
   <section class="panel">
     <div class="sec-head">
       <h2>🎱 የጋራ የቢንጎ መጥሪያ</h2>
@@ -160,7 +166,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:18px}
     <div class="called" id="calledList"><span class="small">ገና ቁጥር አልወጣም።</span></div>
   </section>
 
-  <!-- 2. የጋራ ካርቴላ መምረጫ (01 - 500 Shared Pool) -->
   <section class="panel">
     <div class="sec-head">
       <h2>🎟️ የጋራ ካርቴላ መምረጫ (01–500)</h2>
@@ -180,7 +185,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:18px}
     <div class="num-grid" id="cartelaGrid"></div>
   </section>
 
-  <!-- 3. የእኔ ካርቴላዎች -->
   <section class="panel">
     <div class="sec-head">
       <h2>📋 የእኔ ካርቴላዎች</h2>
@@ -232,6 +236,51 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:18px}
   </div>
 </div>
 
+<!-- Admin Password & Control Panel Modal -->
+<div class="modal-backdrop" id="adminModal">
+  <div class="modal">
+    <h3>🔐 የአድሚን መቆጣጠሪያ (Admin Panel)</h3>
+
+    <!-- Login View -->
+    <div id="adminLoginBox">
+      <div class="acct-box">ወደ አድሚን መቆጣጠሪያ ለመግባት የአድሚን የይለፍ ቃል (Password) ያስገቡ።</div>
+      <label>Admin Password</label>
+      <input type="password" id="adminPassInput" placeholder="የአድሚን ፓስወርድ ያስገቡ...">
+      <div class="actions">
+        <button class="primary" id="adminLoginSubmit">ግባ (Login)</button>
+        <button class="danger-btn" id="closeAdminLoginBtn">ዝጋ</button>
+      </div>
+    </div>
+
+    <!-- Unlocked Dashboard View -->
+    <div id="adminDashboardBox" style="display:none">
+      <div class="acct-box">
+        ✅ <b>እንኳን ደህና መጡ አድሚን!</b><br>
+        የአሁን የጋራ ዙር: <b>#<span id="admRoundNo">1</span></b> | የተያዙ ካርቴላዎች: <b><span id="admTakenCount">0</span></b>
+      </div>
+
+      <h4 style="margin:12px 0 6px;color:var(--navy)">💰 የተጫዋች ባላንስ መጨመር / መቀነስ</h4>
+      <input type="text" id="admTargetUserId" placeholder="የተጫዋች User ID (ለምሳሌ: 7253155766)">
+      <div class="actions" style="margin-top:6px">
+        <input type="number" id="admAdjustAmount" placeholder="ብር መጠን (ለምሳሌ: 100 ወይም -50)" style="flex:2">
+        <button class="green-btn" id="admApplyBalBtn">አስተካክል</button>
+      </div>
+
+      <h4 style="margin:14px 0 6px;color:var(--navy)">📥 ያልጸደቁ የገቢ ጥያቄዎች (Pending Deposits)</h4>
+      <div id="admPendingDeposits"><div class="small">በመጫን ላይ...</div></div>
+
+      <h4 style="margin:14px 0 6px;color:var(--navy)">📤 ያልጸደቁ የወጪ ጥያቄዎች (Pending Withdrawals)</h4>
+      <div id="admPendingWithdraws"><div class="small">በመጫን ላይ...</div></div>
+
+      <div class="actions" style="margin-top:14px">
+        <button class="dark" id="admForceRoundBtn">🔄 አዲስ ዙር ጀምር</button>
+        <button class="danger-btn" id="adminLogoutBtn">ውጣ (Lock)</button>
+        <button class="secondary" id="closeAdminDashBtn">ዝጋ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
@@ -250,6 +299,10 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 const sharedRoomRef = db.ref("shared_room");
 
+// ====== የአድሚን የይለፍ ቃል (Admin Password) ======
+const ADMIN_PASSWORD = "reche2026";
+// ================================================
+
 const BOT_TOKEN = "9024782426:AAH_-2atxvUXsaxjFd7D1SVPZQZThzy3LUI";
 const ADMIN_ID = 7253155766;
 
@@ -260,7 +313,6 @@ const AUTO_RESTART_SEC = 6;
 
 const $ = id => document.getElementById(id);
 
-// Telegram WebApp User Info
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 if (tg) {
   tg.ready();
@@ -278,35 +330,34 @@ const USER_NAME = tgUser
 const USER_USERNAME = tgUser && tgUser.username ? `@${tgUser.username}` : "";
 
 let userBalance = 0;
-let selectedCards = [];      // ተጫዋቹ ለመግዛት የመረጣቸው ቁጥሮች
-let userMarkedCells = {};    // { "roundNumber_cardNo": Set([12, ...]) }
+let selectedCards = [];
+let userMarkedCells = {};
 let voiceEnabled = true;
 let selectedAmharicMaleVoice = null;
 let drawTimer = null;
 let restartTimer = null;
 let countdownInterval = null;
 let lastSpokenCallKey = "";
+let isAdminUnlocked = sessionStorage.getItem("reche_admin_ok") === "1";
 
-// Shared Room State (Synced across all players via Firebase)
 let roomState = {
   roundNumber: 1,
   called: [],
   currentBall: null,
   autoPlay: true,
-  winner: null,        // { userId, userName, cardNo, prize }
-  takenCards: {}       // { "15": { userId, userName } }
+  winner: null,
+  takenCards: {}
 };
 
-// ====== 1. የአማርኛ ወንድ ድምፅ (Amharic Male Speaker) ======
+// ====== Amharic Male Speaker ======
 function numberToAmharicWords(n) {
   const ones = ["", "አንድ", "ሁለት", "ሶስት", "አራት", "አምስት", "ስድስት", "ሰባት", "ስምንት", "ዘጠኝ"];
   const tens = ["", "አስር", "ሃያ", "ሰላሳ", "አርባ", "ሃምሳ", "ስልሳ", "ሰባ"];
   if (n < 10) return ones[n];
   const t = Math.floor(n / 10);
   const o = n % 10;
-  return o === 0 ? tens[t] : `${tens[t]}${ones[o]}`;
+  return o === 0 ? tens[t] : `${tens[t]} ${ones[o]}`;
 }
-
 function letterToAmharic(n) {
   if (n <= 15) return "ቢ";
   if (n <= 30) return "አይ";
@@ -314,7 +365,6 @@ function letterToAmharic(n) {
   if (n <= 60) return "ጂ";
   return "ኦ";
 }
-
 function letterFor(n) {
   if (n <= 15) return "B";
   if (n <= 30) return "I";
@@ -325,32 +375,25 @@ function letterFor(n) {
 function formatCall(n) {
   return `${letterFor(n)}-${n}`;
 }
-
 function pickAmharicMaleVoice() {
   if (!("speechSynthesis" in window)) return null;
   const voices = window.speechSynthesis.getVoices() || [];
   if (!voices.length) return null;
-
   const amVoices = voices.filter(v =>
     (v.lang && v.lang.toLowerCase().startsWith("am")) ||
     (v.name && /amharic|ethiopia|ameha|mekdes/i.test(v.name))
   );
-  // ወንድ ድምፅ ቅድሚያ (Ameha / Male)
   const amMale = amVoices.find(v => /ameha|male|man|boy/i.test(v.name));
   if (amMale) return amMale;
   if (amVoices.length) return amVoices[0];
-
-  // የአማርኛ ድምፅ ካልተጫነ ዝቅ ያለ ወንድ ድምፅ ይመርጣል
   const anyMale = voices.find(v => /male|david|guy|daniel|alex|google uk english male/i.test(v.name));
   return anyMale || voices[0];
 }
-
 if ("speechSynthesis" in window) {
   window.speechSynthesis.onvoiceschanged = () => {
     selectedAmharicMaleVoice = pickAmharicMaleVoice();
   };
 }
-
 function speakAmharicMale(text) {
   if (!voiceEnabled || !("speechSynthesis" in window)) return;
   try {
@@ -363,20 +406,17 @@ function speakAmharicMale(text) {
     } else {
       u.lang = "am-ET";
     }
-    // ወንድ ድምፅ እንዲመስል ዝቅ ያለ ቃና (pitch)
     u.pitch = 0.80;
     u.rate = 0.92;
     u.volume = 1.0;
     window.speechSynthesis.speak(u);
   } catch (e) {}
 }
-
 function speakCalledNumberAmharic(n) {
-  const phrase = `${letterToAmharic(n)}፣ ${numberToAmharicWords(n)}`;
-  speakAmharicMale(phrase);
+  speakAmharicMale(`${letterToAmharic(n)}፣ ${numberToAmharicWords(n)}`);
 }
 
-// ====== 2. ቋሚ የካርቴላ ጀነሬተር (1..500) ======
+// ====== Card Generator ======
 function rng(seed) {
   let x = seed >>> 0;
   return () => {
@@ -404,11 +444,66 @@ function makeCard(cardNo) {
   return out;
 }
 
-// ====== 3. የጋራ ዙር እና የተጫዋች ባላንስ Sync ======
+// ====== User & Shared Room Sync ======
 function initUserSync() {
-  $("playerInfo").textContent = `${USER_NAME} (ID:${USER_ID})`;
-  const userRef = db.ref(`users/${USER_ID}`); userRef.on("value", snap => { const val = snap.val(); if (val && typeof val.balance === "number") { userBalance = Math.max(0, Math.round(val.balance)); } else { userBalance = 0; userRef.update({ name: USER_NAME, balance: 0 }); } $("balanceVal").textContent = `${userBalance} ብር`;
-    $("modalBalText").textContent = `${userBalance} ብር`; }); }  function getMyBoughtCardNos() { const taken = roomState.takenCards \vert{}\vert{} {}; return Object.keys(taken) .map(Number) .filter(no => taken[no] && String(taken[no].userId) === USER_ID) .sort((a, b) => a - b); }  function initSharedRoomSync() { sharedRoomRef.on("value", snap => { const data = snap.val(); if (!data) { sharedRoomRef.set({ roundNumber: 1, called: [], currentBall: null, autoPlay: true, winner: null, takenCards: {}, updatedAt: Date.now() }); return; }  const prevRound = roomState.roundNumber; roomState = { roundNumber: data.roundNumber \vert{}\vert{} 1, called: Array.isArray(data.called) ? data.called : [], currentBall: data.currentBall \vert{}\vert{} null, autoPlay: data.autoPlay !== false, winner: data.winner \vert{}\vert{} null, takenCards: data.takenCards \vert{}\vert{} {} };  // አዲስ ዙር ከተጀመረ የተመረጡ ጊዜያዊ ቁጥሮችን አጽዳ if (prevRound !== roomState.roundNumber) { selectedCards = []; clearTimers(); } else { // ሌላ ተጫዋች የያዘውን ቁጥር ከተመረጡት ውስጥ አውጣ selectedCards = selectedCards.filter(no => !roomState.takenCards[no]); }  // አዲስ ቁጥር ከወጣ በአማርኛ ወንድ ድምፅ ይጠራ if (roomState.currentBall) { const callKey = `${roomState.roundNumber}_${roomState.called.length}_${roomState.currentBall}`;
+  $("playerInfo").textContent = `${USER_NAME} (ID: ${USER_ID})`;
+  const userRef = db.ref(`users/${USER_ID}`);
+  userRef.on("value", snap => {
+    const val = snap.val();
+    if (val && typeof val.balance === "number") {
+      userBalance = Math.max(0, Math.round(val.balance));
+    } else {
+      userBalance = 0;
+      userRef.update({ name: USER_NAME, balance: 0 });
+    }
+    $("balanceVal").textContent = `${userBalance} ብር`;
+    $("modalBalText").textContent = `${userBalance} ብር`;
+  });
+}
+
+function getMyBoughtCardNos() {
+  const taken = roomState.takenCards || {};
+  return Object.keys(taken)
+    .map(Number)
+    .filter(no => taken[no] && String(taken[no].userId) === USER_ID)
+    .sort((a, b) => a - b);
+}
+
+function initSharedRoomSync() {
+  sharedRoomRef.on("value", snap => {
+    const data = snap.val();
+    if (!data) {
+      sharedRoomRef.set({
+        roundNumber: 1,
+        called: [],
+        currentBall: null,
+        autoPlay: true,
+        winner: null,
+        takenCards: {},
+        updatedAt: Date.now()
+      });
+      return;
+    }
+
+    const prevRound = roomState.roundNumber;
+    roomState = {
+      roundNumber: data.roundNumber || 1,
+      called: Array.isArray(data.called) ? data.called : [],
+      currentBall: data.currentBall || null,
+      autoPlay: data.autoPlay !== false,
+      winner: data.winner || null,
+      takenCards: data.takenCards || {}
+    };
+
+    if (prevRound !== roomState.roundNumber) {
+      selectedCards = [];
+      clearTimers();
+    } else {
+      selectedCards = selectedCards.filter(no => !roomState.takenCards[no]);
+    }
+
+    if (roomState.currentBall) {
+      const callKey = `${roomState.roundNumber}_${roomState.called.length}_${roomState.currentBall}`;
       if (callKey !== lastSpokenCallKey) {
         lastSpokenCallKey = callKey;
         speakCalledNumberAmharic(roomState.currentBall);
@@ -426,137 +521,6 @@ function renderAllFromSharedState() {
   const totalPool = totalTakenCount * CARD_PRICE;
   const winnerPrize = Math.floor(totalPool * 0.5);
 
-  $("roundBadge").textContent = `የጋራ ዙር #${roomState.roundNumber}`; $("totalTakenVal").textContent = `${totalTakenCount} / 500`;
-  $("prizePoolVal").textContent = `${winnerPrize} ብር`;  $("autoPlayBtn").textContent = roomState.autoPlay ? "Auto-Play: ON (3s)" : "Auto-Play: OFF"; $("autoPlayBtn").className = roomState.autoPlay ? "green-btn" : "secondary";  if (roomState.currentBall) { $("currentBall").textContent = formatCall(roomState.currentBall); $("drawLabel").textContent = `ዙር #${roomState.roundNumber} · የወጣው ቁጥር`;
-  } else {
-    $("currentBall").textContent = "—";
-    $("drawLabel").textContent = `ዙር #${roomState.roundNumber} · ዝግጁ ነው`; }  $("countLabel").textContent = `${roomState.called.length} / 75 ቁጥሮች ወጥተዋል`;
-  $("calledList").innerHTML = roomState.called.length
-    ? roomState.called
-        .slice()
-        .reverse()
-        .map((v, i) => `<span class="chip ${i === 0 ? "latest" : ""}">${formatCall(v)}</span>`)
-        .join("")
-    : `<span class="small">ገና ቁጥር አልወጣም።</span>`;
-
-  $("drawBtn").disabled = Boolean(roomState.winner) || roomState.called.length >= 75;
-
-  if (roomState.winner) {
-    $("phaseBadge").textContent = "አሸናፊ ወጥቷል!";
-    $("phaseBadge").className = "badge green";
-  } else if (roomState.called.length >= 75) {
-    $("phaseBadge").textContent = "75ቱ አልቀዋል";
-    $("phaseBadge").className = "badge red";
-  } else {
-    $("phaseBadge").textContent = roomState.autoPlay ? "Auto-Play (3s)" : "ቀጥታ ጨዋታ";
-    $("phaseBadge").className = "badge";
-  }
-
-  renderCartelaSelector();
-  renderMyActiveCards();
-}
-
-// ====== 4. የጋራ 01-500 ካርቴላ መምረጫ ======
-function renderCartelaSelector() {
-  const grid = $("cartelaGrid");
-  grid.innerHTML = "";
-  const taken = roomState.takenCards || {};
-  const myNos = getMyBoughtCardNos();
-  const selectedSet = new Set(selectedCards);
-
-  for (let i = 1; i <= 500; i++) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    const owner = taken[i];
-    const isMine = owner && String(owner.userId) === USER_ID;
-    const isTakenByOther = owner && !isMine;
-    const isSelected = selectedSet.has(i);
-
-    btn.className =
-      "num-btn" +
-      (isMine ? " mine" : isTakenByOther ? " taken" : isSelected ? " selected" : "");
-    btn.textContent = String(i).padStart(2, "0");
-    btn.disabled = Boolean(owner);
-    if (isTakenByOther) {
-      btn.title = `በ ${owner.userName || "ሌላ ተጫዋች"} ተይዟል`;
-    }
-    btn.onclick = () => toggleCardSelection(i);
-    grid.appendChild(btn);
-  }
-
-  $("selectedCountBadge").textContent = `የእኔ: ${myNos.length + selectedCards.length} /${MAX_CARDS}`;
-  $("buyCardsBtn").textContent = `ካርቴላዎችን ግዛ (${selectedCards.length * CARD_PRICE} ብር)`; $("buyCardsBtn").disabled = selectedCards.length === 0 \vert{}\vert{} Boolean(roomState.winner); }  function toggleCardSelection(cardNo) { if (cardNo < 1 \vert{}\vert{} cardNo > 500) return; const taken = roomState.takenCards \vert{}\vert{} {}; if (taken[cardNo]) { setStatus(`⚠️ ካርቴላ #${cardNo} ቀድሞ ተይዟል! ሌላ ያልተያዘ ካርቴላ ይምረጡ።`, "err");
-    return;
-  }
-
-  const myNos = getMyBoughtCardNos();
-  const idx = selectedCards.indexOf(cardNo);
-  if (idx >= 0) {
-    selectedCards.splice(idx, 1);
-  } else {
-    if (myNos.length + selectedCards.length >= MAX_CARDS) {
-      setStatus(`በአንድ ዙር እስከ ${MAX_CARDS} ካርቴላ ብቻ መምረጥ ይችላሉ!`, "err"); return; } selectedCards.push(cardNo); } renderCartelaSelector(); }  async function buySelectedCards() { if (selectedCards.length === 0 \vert{}\vert{} roomState.winner) return; const toBuy = [...selectedCards]; const cost = toBuy.length * CARD_PRICE;  if (userBalance < cost) { setStatus(`ቀሪ ሂሳብዎ (${userBalance} ብር) በቂ አይደለም! እባክዎ መጀመሪያ ገቢ (Deposit) ያድርጉ።`, "err");
-    return;
-  }
-
-  // በ Transaction በጋራ ሰሌዳው ላይ ሌላ ሰው ቀድሞ እንዳልያዘው አረጋግጦ ይይዛል
-  let conflictCard = null;
-  const txResult = await sharedRoomRef.child("takenCards").transaction(currentTaken => {
-    const map = currentTaken || {};
-    for (const no of toBuy) {
-      if (map[no]) {
-        conflictCard = no;
-        return; // Abort transaction
-      }
-    }
-    for (const no of toBuy) {
-      map[no] = {
-        userId: USER_ID,
-        userName: USER_NAME,
-        boughtAt: Date.now()
-      };
-    }
-    return map;
-  });
-
-  if (!txResult.committed) {
-    selectedCards = selectedCards.filter(n => n !== conflictCard);
-    renderCartelaSelector();
-    setStatus(`⚠️ ካርቴላ #${conflictCard} አሁን በሌላ ተጫዋች ተይዟል! ሌላ ቁጥር ይምረጡ።`, "err"); return; }  // ሂሳብ መቀነስ await db.ref(`users/${USER_ID}`).update({ balance: userBalance - cost });
-  selectedCards = [];
-  setStatus(`✅ ካርቴላዎቹ በጋራ ዙር #${roomState.roundNumber} ላይ ተመዝግበዋል!`, "win"); }  // ====== 5. የእኔ ካርቴላዎች እና የ BINGO ማረጋገጫ ====== function renderMyActiveCards() { const wrap = $("activeCardsContainer"); const myNos = getMyBoughtCardNos(); $("activeCardsBadge").textContent = `${myNos.length} ካርቴላ`;
-
-  if (myNos.length === 0) {
-    wrap.innerHTML = `<div class="small">እስካሁን የተገዛ ካርቴላ የለም። ከላይ ከጋራው 01–500 ሰሌዳ መርጠው «ካርቴላዎችን ግዛ» ይጫኑ።</div>`;
-    return;
-  }
-
-  wrap.innerHTML = "";
-  myNos.forEach(cardNo => {
-    const key = `${roomState.roundNumber}_${cardNo}`; if (!userMarkedCells[key]) userMarkedCells[key] = new Set([12]); const markedSet = userMarkedCells[key]; const numbers = makeCard(cardNo); const isWinnerCard = roomState.winner && String(roomState.winner.userId) === USER_ID && Number(roomState.winner.cardNo) === cardNo;  const box = document.createElement("div"); box.className = "bingo-card-box" + (isWinnerCard ? " winner" : "");  const top = document.createElement("div"); top.className = "card-top"; top.innerHTML = `<strong>🎟️ ካርቴላ ቁጥር: #${String(cardNo).padStart(2, "0")}</strong>
-      <span class="badge ${isWinnerCard ? "green" : ""}">${isWinnerCard ? "🏆 አሸናፊ!" : "በጨዋታ ላይ"}</span>`; box.appendChild(top);  const grid = document.createElement("div"); grid.className = "grid"; ["B", "I", "N", "G", "O"].forEach(h => { const hd = document.createElement("div"); hd.className = "cell head"; hd.textContent = h; grid.appendChild(hd); });  numbers.forEach((val, idx) => { const cell = document.createElement("div"); const isFree = idx === 12; const isMarked = markedSet.has(idx); cell.className = "cell" + (isFree ? " free" : "") + (isMarked ? " marked" : ""); cell.textContent = isFree ? "FREE" : val; if (!isFree) { cell.onclick = () => { if (markedSet.has(idx)) markedSet.delete(idx); else markedSet.add(idx); renderMyActiveCards(); }; } grid.appendChild(cell); }); box.appendChild(grid);  const claimBtn = document.createElement("button"); claimBtn.className = "gold-btn bingo-claim-btn"; claimBtn.textContent = isWinnerCard ? "🏆 BINGO ተረጋግጧል!" : `🏆 BINGO! (#${String(cardNo).padStart(2, "0")})`;
-    claimBtn.disabled = Boolean(roomState.winner);
-    claimBtn.onclick = () => verifyBingoClaim(cardNo, numbers, markedSet);
-    box.appendChild(claimBtn);
-
-    wrap.appendChild(box);
-  });
-}
-
-async function verifyBingoClaim(cardNo, numbers, markedSet) {
-  if (roomState.winner) return;
-
-  const isValidCell = idx => {
-    if (idx === 12) return true;
-    return markedSet.has(idx) && roomState.called.includes(numbers[idx]);
-  };
-
-  const lines = [];
-  for (let r = 0; r < 5; r++) lines.push([0, 1, 2, 3, 4].map(c => r * 5 + c));
-  for (let c = 0; c < 5; c++) lines.push([0, 1, 2, 3, 4].map(r => r * 5 + c));
-  lines.push([0, 6, 12, 18, 24]);
-  lines.push([4, 8, 12, 16, 20]);
-
-  const hasValidLine = lines.some(line => line.every(isValidCell));
-  if (!hasValidLine) {
-    setStatus(`⚠️ ካርቴላ #
+  $("roundBadge").textContent = `የጋራ ዙር #${roomState.roundNumber}`;
+  $("totalTakenVal").textContent = `${totalTakenCount} / 500`;
+  $("prizePoolVal").text
