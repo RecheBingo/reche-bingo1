@@ -12,7 +12,7 @@ from telebot.types import (
 
 # ====== የReche Bingo መቼቶች ======
 BOT_TOKEN = "9024782426:AAH_-2atxvUXsaxjFd7D1SVPZQZThzy3LUI".strip().replace(" ", "")
-WEBAPP_URL = "https://rechebingo.github.io/RecheBingo/".strip()
+WEBAPP_URL = "[https://rechebingo.github.io/reche-bingo1/](https://rechebingo.github.io/reche-bingo1/)"
 DB_URL = "https://reche-bingo1-default-rtdb.firebaseio.com"
 ADMIN_ID = 7253155766
 
