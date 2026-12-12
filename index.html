@@ -10,37 +10,38 @@
 :root{
   --navy:#172554;--blue:#2563eb;--sky:#dbeafe;--gold:#f59e0b;--gold-bg:#fef3c7;
   --ink:#0f172a;--muted:#64748b;--bg:#f1f5f9;--green:#15803d;--green-bg:#dcfce7;
-  --red:#b91c1c;--red-bg:#fee2e2;--card:#ffffff;
+  --red:#b91c1c;--red-bg:#fee2e2;--card:#ffffff;--border:#e2e8f0;
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;width:100%;overflow-x:hidden;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans Ethiopic",sans-serif}
-body{padding-bottom:32px}
-header{background:linear-gradient(135deg,#0f172a,#1e3a8a 60%,#2563eb);color:#fff;padding:16px 12px 24px}
-.wrap{max-width:960px;margin:0 auto;width:100%}
-.top-bar{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
-.brand-group{flex:1;min-width:180px}
-.brand{font-size:22px;font-weight:900;line-height:1.2}
-.sub{opacity:.9;font-size:12px;margin-top:3px;word-break:break-word}
-.top-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
-.admin-lock-btn{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4);padding:7px 11px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
+body{padding-bottom:36px;line-height:1.4}
 
-.wallet-bar{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px;background:rgba(255,255,255,.14);padding:10px;border-radius:14px}
-.w-item{background:rgba(15,23,42,.18);padding:8px;border-radius:10px;text-align:center}
-.w-lbl{font-size:11px;opacity:.88}
-.w-val{font-size:15px;font-weight:800;margin-top:2px}
-.wallet-btns{display:flex;gap:8px;margin-top:10px}
-.wallet-btns button{flex:1;padding:10px;border-radius:11px;font-size:13px}
+header{background:linear-gradient(135deg,#0f172a,#1e3a8a 58%,#2563eb);color:#fff;padding:16px 12px 26px}
+.wrap{max-width:980px;margin:0 auto;width:100%}
+.top-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.brand-group{flex:1;min-width:190px}
+.brand{font-size:22px;font-weight:900;line-height:1.15;letter-spacing:.2px}
+.sub{opacity:.92;font-size:12px;margin-top:4px;word-break:break-word}
+.top-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.admin-lock-btn{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.38);padding:8px 12px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
 
-main{max-width:960px;margin:-12px auto 0;padding:0 10px;width:100%}
-.panel{background:var(--card);border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 4px 16px rgba(15,23,42,.06);width:100%}
-.sec-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.sec-head h2{font-size:16px;margin:0;color:var(--navy)}
+.wallet-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px;background:rgba(15,23,42,.24);border:1px solid rgba(255,255,255,.16);padding:10px;border-radius:14px}
+.w-item{background:rgba(255,255,255,.1);padding:9px 8px;border-radius:11px;text-align:center;min-width:0}
+.w-lbl{font-size:11px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w-val{font-size:15px;font-weight:900;margin-top:3px;white-space:nowrap}
+.wallet-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.wallet-btns button{width:100%;padding:11px 12px;border-radius:12px;font-size:13px}
+
+main{max-width:980px;margin:-14px auto 0;padding:0 10px;width:100%}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 6px 20px rgba(15,23,42,.05);width:100%}
+.sec-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #f1f5f9}
+.sec-head h2{font-size:16px;margin:0;color:var(--navy);font-weight:850}
 .badge{background:var(--sky);color:#1e40af;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
 .badge.gold{background:var(--gold-bg);color:#92400e}
 .badge.green{background:var(--green-bg);color:var(--green)}
 .badge.red{background:var(--red-bg);color:var(--red)}
 
-button{border:0;border-radius:11px;padding:11px 12px;font:inherit;font-weight:750;cursor:pointer;transition:.15s}
+button{border:0;border-radius:11px;padding:11px 12px;font:inherit;font-weight:750;cursor:pointer;transition:transform .12s ease,opacity .15s ease}
 button:active{transform:scale(.98)}
 button:disabled{opacity:.5;cursor:not-allowed}
 .primary{background:var(--blue);color:#fff}
@@ -50,48 +51,49 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .gold-btn{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff}
 .danger-btn{background:var(--red-bg);color:var(--red)}
 
-.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
-.actions button{width:100%;font-size:12.5px;padding:11px 8px}
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.actions button{width:100%;font-size:12.5px;padding:11px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-.ballbox{display:flex;align-items:center;gap:12px}
-.ball{width:68px;height:68px;min-width:68px;border-radius:50%;display:grid;place-items:center;background:var(--gold-bg);color:#92400e;font-size:19px;font-weight:900;border:4px solid var(--gold)}
-.status{padding:10px 12px;border-radius:11px;background:#eff6ff;color:#1e40af;font-weight:700;font-size:13px;margin-top:12px;line-height:1.4}
-.status.win{background:var(--green-bg);color:var(--green)}
-.status.err{background:var(--red-bg);color:var(--red)}
-.called{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;max-height:105px;overflow-y:auto}
-.chip{background:#e2e8f0;border-radius:20px;padding:4px 8px;font-weight:700;font-size:12px}
-.chip.latest{background:var(--gold-bg);color:#92400e;outline:1px solid var(--gold)}
+.ballbox{display:flex;align-items:center;gap:14px;background:#f8fafc;border:1px solid var(--border);padding:12px;border-radius:14px}
+.ball{width:68px;height:68px;min-width:68px;border-radius:50%;display:grid;place-items:center;background:var(--gold-bg);color:#92400e;font-size:18px;font-weight:900;border:4px solid var(--gold);box-shadow:0 4px 10px rgba(245,158,11,.2)}
+.ball-meta{min-width:0;flex:1}
+.status{padding:11px 12px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-weight:700;font-size:13px;margin-top:12px}
+.status.win{background:var(--green-bg);border-color:#86efac;color:var(--green)}
+.status.err{background:var(--red-bg);border-color:#fca5a5;color:var(--red)}
+.called{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;max-height:112px;overflow-y:auto;padding:8px;background:#f8fafc;border:1px solid var(--border);border-radius:12px}
+.chip{background:#e2e8f0;border-radius:999px;padding:4px 9px;font-weight:750;font-size:12px}
+.chip.latest{background:var(--gold-bg);color:#92400e;outline:1.5px solid var(--gold)}
 
-.legend{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;font-size:11.5px;margin-bottom:10px;font-weight:700}
-.leg-item{display:flex;align-items:center;gap:5px}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:11.5px;margin-bottom:10px;font-weight:700;background:#f8fafc;padding:9px 10px;border-radius:11px;border:1px solid var(--border)}
+.leg-item{display:flex;align-items:center;gap:6px;min-width:0}
 .dot{width:12px;height:12px;min-width:12px;border-radius:4px;display:inline-block}
 
-.picked-preview{background:#eff6ff;border:1px solid #bfdbfe;border-radius:11px;padding:9px 11px;margin-bottom:10px;font-size:12.5px;color:#1e3a8a;font-weight:700}
-.picked-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.picked-chip{background:#2563eb;color:#fff;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:800}
+.picked-preview{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;color:#1e3a8a;font-weight:750}
+.picked-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.picked-chip{background:#2563eb;color:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800}
 
-.selector-tools{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-.selector-tools input{flex:1;min-width:110px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-size:13px}
-.selector-tools button{padding:10px 12px;font-size:12px}
+.selector-tools{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:10px}
+.selector-tools input{width:100%;min-width:0;padding:10px 12px;border:1px solid #cbd5e1;border-radius:11px;font:inherit;font-size:13px;background:#fff}
+.selector-tools #buyCardsBtn{grid-column:1 / -1;padding:12px}
 
-.num-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;max-height:240px;overflow-y:auto;padding:6px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc}
+.num-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-height:260px;overflow-y:auto;padding:8px;border:1px solid var(--border);border-radius:12px;background:#f8fafc}
 .num-btn{padding:9px 2px;border-radius:8px;background:#fff;border:1px solid #cbd5e1;font-size:12px;font-weight:800;color:var(--ink);text-align:center}
 .num-btn.selected{background:var(--blue);color:#fff;border-color:var(--blue)}
 .num-btn.mine{background:var(--green);color:#fff;border-color:var(--green)}
-.num-btn.taken{background:var(--red-bg);color:var(--red);border-color:#fca5a5;text-decoration:line-through;opacity:.85}
+.num-btn.taken{background:var(--red-bg);color:var(--red);border-color:#fca5a5;text-decoration:line-through;opacity:.88}
 
-.cards-wrap{display:grid;grid-template-columns:1fr;gap:12px}
+.cards-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
 .bingo-card-box{border:2px solid #cbd5e1;border-radius:14px;padding:12px;background:#f8fafc}
 .bingo-card-box.preview-card{border-style:dashed;border-color:#2563eb;background:#f8faff}
 .bingo-card-box.winner{border-color:var(--green);background:#f0fdf4}
-.card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;flex-wrap:wrap}
-.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
-.cell{aspect-ratio:1;border-radius:9px;background:#fff;border:1px solid #cbd5e1;display:grid;place-items:center;font-weight:800;font-size:16px;cursor:pointer;user-select:none;position:relative}
-.cell.head{background:var(--navy);color:#fff;border:0;aspect-ratio:1.25;cursor:default;font-size:14px}
-.cell.free{background:var(--gold-bg);color:#92400e;border-color:var(--gold);font-size:12px}
+.card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:6px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.cell{aspect-ratio:1;border-radius:9px;background:#fff;border:1px solid #cbd5e1;display:grid;place-items:center;font-weight:850;font-size:15px;cursor:pointer;user-select:none;position:relative}
+.cell.head{background:var(--navy);color:#fff;border:0;aspect-ratio:1.3;cursor:default;font-size:13.5px}
+.cell.free{background:var(--gold-bg);color:#92400e;border-color:var(--gold);font-size:11.5px}
 .cell.marked{background:#2563eb;color:#fff;border-color:#1d4ed8}
 .cell.marked:after{content:"✓";position:absolute;right:4px;top:1px;font-size:10px}
-.bingo-claim-btn{width:100%;margin-top:10px;padding:12px;font-size:14px}
+.bingo-claim-btn{width:100%;margin-top:10px;padding:12px;font-size:13.5px}
 
 .modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.65);display:none;align-items:center;justify-content:center;padding:12px;z-index:50}
 .modal-backdrop.open{display:flex}
@@ -99,19 +101,24 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .modal h3{margin:0 0 10px;color:var(--navy);font-size:17px}
 .modal label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
 .modal input,.modal textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-size:13px}
-.acct-box{background:#f1f5f9;padding:10px;border-radius:10px;font-size:12.5px;line-height:1.5;margin-bottom:8px}
+.acct-box{background:#f1f5f9;padding:10px 12px;border-radius:11px;font-size:12.5px;line-height:1.55;margin-bottom:8px}
 .tx-item{border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin:8px 0;background:#f8fafc;font-size:12.5px}
 .tx-btns{display:flex;gap:6px;margin-top:8px}
 .tx-btns button{flex:1;padding:8px;font-size:12px}
 .small{font-size:12px;color:var(--muted)}
-footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:16px;padding:0 12px}
+footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:18px;padding:0 12px}
 
 @media(min-width:640px){
-  .wallet-bar{grid-template-columns:repeat(4,1fr)}
-  .actions{grid-template-columns:repeat(4,1fr)}
-  .legend{display:flex;gap:12px}
-  .num-grid{grid-template-columns:repeat(10,minmax(0,1fr))}
-  .cards-wrap{grid-template-columns:repeat(2,1fr)}
+  header{padding:18px 16px 28px}
+  main{padding:0 16px}
+  .panel{padding:16px;margin:12px 0}
+  .wallet-bar{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .legend{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .selector-tools{grid-template-columns:1fr auto auto;align-items:center}
+  .selector-tools #buyCardsBtn{grid-column:auto;padding:10px 16px;white-space:nowrap}
+  .num-grid{grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;max-height:280px}
+  .cards-wrap{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 }
 </style>
 </head>
@@ -160,11 +167,11 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:16px;pad
   <section class="panel">
     <div class="sec-head">
       <h2>🎱 የጋራ የቢንጎ መጥሪያ</h2>
-      <span class="badge" id="phaseBadge">የምርጫ ጊዜ: 25s</span>
+      <span class="badge" id="phaseBadge">ምርጫ: 25s</span>
     </div>
     <div class="ballbox">
       <div class="ball" id="currentBall">—</div>
-      <div>
+      <div class="ball-meta">
         <div style="font-weight:800;font-size:14.5px" id="drawLabel">የጋራ ጨዋታው ዝግጁ ነው</div>
         <div class="small" id="countLabel">0 / 75 ቁጥሮች ወጥተዋል</div>
         <div class="small" id="voiceStatusText">🎙️ የድምፅ መጥሪያ: አማርኛ (am-ET)</div>
@@ -177,7 +184,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:16px;pad
       <button class="dark" id="resetBtn">አዲስ የጋራ ዙር</button>
     </div>
     <div id="status" class="status">ካርቴላ ለመምረጥ 25 ሰከንድ አለዎት! ከ 01–500 ሰሌዳ ካርቴላ ይምረጡና ይጫወቱ።</div>
-    <div class="small" style="margin-top:10px;font-weight:700">የወጡ ቁጥሮች</div>
+    <div class="small" style="margin-top:10px;font-weight:750">የወጡ ቁጥሮች</div>
     <div class="called" id="calledList"><span class="small">ገና ቁጥር አልወጣም።</span></div>
   </section>
 
@@ -370,7 +377,6 @@ let roomState = {
   takenCards: {}
 };
 
-// ====== Amharic Number & Letter Helper ======
 function numberToAmharicWords(n) {
   const ones = ["", "አንድ", "ሁለት", "ሶስት", "አራት", "አምስት", "ስድስት", "ሰባት", "ስምንት", "ዘጠኝ"];
   const teens = ["አስር", "አስራ አንድ", "አስራ ሁለት", "አስራ ሶስት", "አስራ አራት", "አስራ አምስት", "አስራ ስድስት", "አስራ ሰባት", "አስራ ስምንት", "አስራ ዘጠኝ"];
@@ -402,7 +408,6 @@ function formatAmharicCallText(n) {
   return `${letterToAmharic(n)}፣ ${numberToAmharicWords(n)}`;
 }
 
-// ====== Amharic Speech Caller ======
 function refreshSpeechVoices() {
   if (!("speechSynthesis" in window)) return;
   try {
@@ -488,7 +493,6 @@ function speakCalledNumberAmharic(n) {
   speakAmharicPhrase(amText, n);
 }
 
-// ====== Card Generator ======
 function rng(seed) {
   let x = seed >>> 0;
   return () => {
@@ -516,7 +520,6 @@ function makeCard(cardNo) {
   return out;
 }
 
-// ====== User & Shared Room Sync ======
 function initUserSync() {
   $("playerInfo").textContent = `${USER_NAME} (ID: ${USER_ID})`;
   const userRef = db.ref(`users/${USER_ID}`);
@@ -649,7 +652,6 @@ function renderAllFromSharedState() {
   renderCardsSection();
 }
 
-// ====== Shared 01-500 Cartela Selector ======
 function renderCartelaSelector() {
   const grid = $("cartelaGrid");
   grid.innerHTML = "";
@@ -751,7 +753,6 @@ async function buySelectedCards() {
   setStatus(`✅ ካርቴላዎቹ በጋራ ዙር #${roomState.roundNumber} ላይ ተመዝግበዋል!`, "win");
 }
 
-// ====== Selected & Bought Cards Display ======
 function renderCardsSection() {
   const wrap = $("activeCardsContainer");
   const myNos = getMyBoughtCardNos();
@@ -896,7 +897,6 @@ async function verifyBingoClaim(cardNo, numbers, markedSet) {
   speakAmharicPhrase(winText);
 }
 
-// ====== Shared 25s Selection Countdown, Auto-Play & Auto-Restart ======
 function setStatus(text, type = "") {
   const el = $("status");
   el.textContent = text;
@@ -1003,7 +1003,6 @@ function startNewSharedRound() {
   });
 }
 
-// ====== Deposit & Withdraw Registration ======
 async function notifyAdminTelegram(text) {
   try {
     await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
@@ -1082,7 +1081,6 @@ async function submitWithdraw() {
   setStatus(`📤 የ ${amt} ብር ወጪ መመዝገቢያዎ ተልኳል! አድሚኑ ሲያጸድቅ ይላክልዎታል።`, "win");
 }
 
-// ====== Admin Panel Logic ======
 function refreshAdminModalView() {
   $("adminLoginBox").style.display = isAdminUnlocked ? "none" : "block";
   $("adminDashboardBox").style.display = isAdminUnlocked ? "block" : "none";
@@ -1163,7 +1161,6 @@ window.adminRejectWdr = async (regId) => {
   loadAdminTransactions();
 };
 
-// ====== Event Listeners ======
 $("drawBtn").onclick = () => {
   refreshSpeechVoices();
   sharedRoomRef.update({ selectionEndsAt: 0 });
@@ -1250,7 +1247,6 @@ $("admForceRoundBtn").onclick = () => {
   alert("🔄 አዲስ የጋራ ዙር ተጀምሯል!");
 };
 
-// Initialize
 initUserSync();
 initSharedRoomSync();
 </script>
