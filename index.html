@@ -167,13 +167,13 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:16px;pad
       <div>
         <div style="font-weight:800;font-size:14.5px" id="drawLabel">የጋራ ጨዋታው ዝግጁ ነው</div>
         <div class="small" id="countLabel">0 / 75 ቁጥሮች ወጥተዋል</div>
-        <div class="small" id="voiceStatusText">🎙️ ድምፅ: በአማርኛ ይናገራል</div>
+        <div class="small" id="voiceStatusText">🎙️ ድምፅ: አማርኛ ጥሪ ዝግጁ</div>
       </div>
     </div>
     <div class="actions">
       <button class="primary" id="drawBtn">ቀጣይ ቁጥር አውጣ</button>
       <button class="green-btn" id="autoPlayBtn">Auto-Play: ON (3s)</button>
-      <button class="green-btn" id="voiceBtn">🔊 አማርኛ ድምፅ ሞክር</button>
+      <button class="green-btn" id="voiceBtn">🔊 የአማርኛ ድምፅ ሞክር</button>
       <button class="dark" id="resetBtn">አዲስ የጋራ ዙር</button>
     </div>
     <div id="status" class="status">ከጋራው 01–500 ሰሌዳ ካርቴላ ይምረጡና ይጫወቱ!</div>
@@ -218,7 +218,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:16px;pad
   </section>
 </main>
 
-<footer>Reche Bingo · Shared 24/7 Live Room · 75% Prize Pool · አማርኛ ድምፅ</footer>
+<footer>Reche Bingo · Shared 24/7 Live Room · 75% Prize Pool</footer>
 
 <div class="modal-backdrop" id="depositModal">
   <div class="modal">
@@ -346,9 +346,7 @@ let userBalance = 0;
 let selectedCards = [];
 let userMarkedCells = {};
 let voiceEnabled = true;
-let audioUnlocked = false;
-let amharicAudioPlayer = new Audio();
-amharicAudioPlayer.preload = "auto";
+let audioCtx = null;
 
 let drawTimer = null;
 let restartTimer = null;
@@ -365,7 +363,7 @@ let roomState = {
   takenCards: {}
 };
 
-// ====== Amharic Voice Engine (Direct Amharic TTS Audio + Local Fallback) ======
+// ====== Amharic Number & Letter Helper ======
 function numberToAmharicWords(n) {
   const ones = ["", "አንድ", "ሁለት", "ሶስት", "አራት", "አምስት", "ስድስት", "ሰባት", "ስምንት", "ዘጠኝ"];
   const teens = ["አስር", "አስራ አንድ", "አስራ ሁለት", "አስራ ሶስት", "አስራ አራት", "አስራ አምስት", "አስራ ስድስት", "አስራ ሰባት", "አስራ ስምንት", "አስራ ዘጠኝ"];
@@ -393,69 +391,62 @@ function letterFor(n) {
 function formatCall(n) {
   return `${letterFor(n)}-${n}`;
 }
-
-function unlockAudioOnce() {
-  if (audioUnlocked) return;
-  audioUnlocked = true;
-  try {
-    // ባዶ ድምፅ በማስነሳት የስልኩን Audio Player ንቁ ማድረግ
-    amharicAudioPlayer.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
-    amharicAudioPlayer.play().catch(() => {});
-  } catch (e) {}
-  $("voiceStatusText").textContent = "🎙️ ድምፅ: አማርኛ ንቁ ነው";
+function formatAmharicCallText(n) {
+  return `${letterToAmharic(n)}፣ ${numberToAmharicWords(n)}`;
 }
 
-["pointerdown", "touchstart", "click"].forEach(ev => {
-  document.addEventListener(ev, unlockAudioOnce, { passive: true });
-});
-
-function speakAmharicText(amText, fallbackText = "") {
+// ====== Web Audio Cue + SpeechSynthesis ======
+function playCallCue(n) {
   if (!voiceEnabled) return;
   try {
-    amharicAudioPlayer.pause();
-    const encoded = encodeURIComponent(amText);
-    const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=am&client=tw-ob&q=${encoded}`;
-    amharicAudioPlayer.src = ttsUrl;
-    amharicAudioPlayer.playbackRate = 1.05;
-    amharicAudioPlayer.volume = 1.0;
-
-    const playPromise = amharicAudioPlayer.play();
-    if (playPromise !== undefined) {
-      playPromise.catch(() => {
-        fallbackSpeechSynthesis(amText, fallbackText || amText);
-      });
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) {
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const baseFreq = 320 + ((n % 15) * 28);
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(baseFreq, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.25, audioCtx.currentTime + 0.16);
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.23);
     }
-    amharicAudioPlayer.onerror = () => {
-      fallbackSpeechSynthesis(amText, fallbackText || amText);
-    };
-  } catch (e) {
-    fallbackSpeechSynthesis(amText, fallbackText || amText);
-  }
-}
+  } catch (e) {}
 
-function fallbackSpeechSynthesis(amText, fallbackText) {
-  if (!("speechSynthesis" in window)) return;
   try {
-    window.speechSynthesis.cancel();
-    const voices = window.speechSynthesis.getVoices() || [];
-    const amVoice = voices.find(v =>
-      (v.lang && v.lang.toLowerCase().startsWith("am")) ||
-      (v.name && /amharic|ethiopia|ameha/i.test(v.name))
-    );
-    const u = new SpeechSynthesisUtterance(amVoice ? amText : fallbackText);
-    if (amVoice) {
-      u.voice = amVoice;
-      u.lang = amVoice.lang || "am-ET";
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const amText = formatAmharicCallText(n);
+      const u = new SpeechSynthesisUtterance(amText);
+      const voices = window.speechSynthesis.getVoices() || [];
+      const amVoice = voices.find(v =>
+        (v.lang && v.lang.toLowerCase().startsWith("am")) ||
+        (v.name && /amharic|ethiopia|ameha/i.test(v.name))
+      );
+      if (amVoice) {
+        u.voice = amVoice;
+        u.lang = amVoice.lang || "am-ET";
+        $("voiceStatusText").textContent = `🎙️ ድምፅ: ${amVoice.name} (አማርኛ)`;
+      } else {
+        u.lang = "am-ET";
+        $("voiceStatusText").textContent = `🎙️ የወጣው በአማርኛ: "${amText}"`;
+      }
+      u.rate = 0.95;
+      u.volume = 1.0;
+      window.speechSynthesis.speak(u);
     }
-    u.rate = 0.95;
-    u.volume = 1.0;
-    window.speechSynthesis.speak(u);
   } catch (e) {}
 }
 
 function speakCalledNumberAmharic(n) {
-  const amPhrase = `${letterToAmharic(n)}፣ ${numberToAmharicWords(n)}`;
-  speakAmharicText(amPhrase, `${letterFor(n)} ${n}`);
+  const amText = formatAmharicCallText(n);
+  $("voiceStatusText").textContent = `🎙️ የወጣው ቁጥር (አማርኛ): ${amText}`;
+  playCallCue(n);
 }
 
 // ====== Card Generator ======
@@ -574,7 +565,7 @@ function renderAllFromSharedState() {
 
   if (roomState.currentBall) {
     $("currentBall").textContent = formatCall(roomState.currentBall);
-    $("drawLabel").textContent = `ዙር #${roomState.roundNumber} · የወጣው ቁጥር`;
+    $("drawLabel").textContent = `ዙር #${roomState.roundNumber} · ${formatAmharicCallText(roomState.currentBall)}`;
   } else {
     $("currentBall").textContent = "—";
     $("drawLabel").textContent = `ዙር #${roomState.roundNumber} · ዝግጁ ነው`;
@@ -791,7 +782,6 @@ function renderCardsSection() {
       cell.textContent = isFree ? "FREE" : val;
       if (!isFree) {
         cell.onclick = () => {
-          unlockAudioOnce();
           if (markedSet.has(idx)) markedSet.delete(idx);
           else markedSet.add(idx);
           renderCardsSection();
@@ -813,7 +803,6 @@ function renderCardsSection() {
 }
 
 async function verifyBingoClaim(cardNo, numbers, markedSet) {
-  unlockAudioOnce();
   if (roomState.winner) return;
 
   const isValidCell = idx => {
@@ -846,10 +835,16 @@ async function verifyBingoClaim(cardNo, numbers, markedSet) {
   }
 
   await db.ref(`users/${USER_ID}`).update({ balance: userBalance + prize });
-  speakAmharicText(
-    `ቢንጎ! ካርቴላ ቁጥር ${numberToAmharicWords(cardNo)} አሸንፏል!`,
-    `Bingo! Card ${cardNo} wins!`
-  );
+  const winText = `ቢንጎ! ካርቴላ ቁጥር ${numberToAmharicWords(cardNo)} አሸንፏል!`;
+  $("voiceStatusText").textContent = `🎙️ ${winText}`;
+  if (voiceEnabled && "speechSynthesis" in window) {
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(winText);
+      u.lang = "am-ET";
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
 }
 
 // ====== Shared Auto-Play & Auto-Restart ======
@@ -1096,19 +1091,18 @@ window.adminRejectWdr = async (regId) => {
 };
 
 // ====== Event Listeners ======
-$("drawBtn").onclick = () => { unlockAudioOnce(); drawSharedNumber(); };
-$("resetBtn").onclick = () => { unlockAudioOnce(); startNewSharedRound(); };
-$("autoPlayBtn").onclick = () => { unlockAudioOnce(); sharedRoomRef.update({ autoPlay: !roomState.autoPlay }); };
+$("drawBtn").onclick = () => drawSharedNumber();
+$("resetBtn").onclick = () => startNewSharedRound();
+$("autoPlayBtn").onclick = () => sharedRoomRef.update({ autoPlay: !roomState.autoPlay });
 
 $("voiceBtn").onclick = () => {
-  unlockAudioOnce();
-  if (!voiceEnabled) {
-    voiceEnabled = true;
-    $("voiceBtn").textContent = "🔊 አማርኛ ድምፅ: ON";
-    $("voiceBtn").className = "green-btn";
+  voiceEnabled = !voiceEnabled;
+  $("voiceBtn").textContent = voiceEnabled ? "🔊 የአማርኛ ድምፅ: ON" : "🔇 ድምፅ: OFF";
+  $("voiceBtn").className = voiceEnabled ? "green-btn" : "secondary";
+  if (voiceEnabled) {
+    if (roomState.currentBall) speakCalledNumberAmharic(roomState.currentBall);
+    else playCallCue(15);
   }
-  if (roomState.currentBall) speakCalledNumberAmharic(roomState.currentBall);
-  else speakAmharicText("የአማርኛ ድምፅ በርቷል", "Amharic voice ready");
 };
 
 $("toggleJumpBtn").onclick = () => {
