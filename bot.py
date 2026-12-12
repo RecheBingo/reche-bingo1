@@ -7,15 +7,15 @@ from telebot import types
 # ================= ማስተካከያዎች (Config) =================
 BOT_TOKEN = os.getenv("BOT_TOKEN", "9024782426:AAHH92RgDhZJrW5aSWgsCgW_d81ut_oGUNA")
 FIREBASE_DB_URL = os.getenv(
-    "FIREBASE_DB_URL", "https://your-project-default-rtdb.firebaseio.com"
-)
-GAME_URL = "https://rechebingo.github.io/RecheBingo/"
+    "FIREBASE_DB_URL", "const FIREBASE_DB_URL = "https://reche-bingo1-default-rtdb.firebaseio.com";
+")
+GAME_URL = "https://rechebingo.github.io/reche-bingo1/"
 ADMIN_ID = int(os.getenv("ADMIN_ID", "7253155766"))  # የእርስዎ Telegram User ID
 
-TELEBIRR_NUMBER = "09XXXXXXXX (ስምዎ)"
-CBE_BIRR_NUMBER = "09XXXXXXXX (ስምዎ)"
+TELEBIRR_NUMBER = "0931449126 (demeke neguse)"
+CBE_BIRR_NUMBER = "0924559663 (demeke neguse)"
 
-bot = telebot.TeleBot(BOT_TOKEN)
+bot = telebot.TeleBot(9024782426:AAFS-tPDN0DsZ-qrxHHjFWpRegU3X9LI62c)
 
 # ================= የቋንቋ ጽሑፎች (AM / EN) =================
 TEXTS = {
