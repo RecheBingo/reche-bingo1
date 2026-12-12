@@ -1,0 +1,36 @@
+import os
+from gtts import gTTS
+
+os.makedirs("audio", exist_ok=True)
+
+ones = ["", "አንድ", "ሁለት", "ሶስት", "አራት", "አምስት", "ስድስት", "ሰባት", "ስምንት", "ዘጠኝ"]
+teens = ["አስር", "አስራ አንድ", "አስራ ሁለት", "አስራ ሶስት", "አስራ አራት", "አስራ አምስት", "አስራ ስድስት", "አስራ ሰባት", "አስራ ስምንት", "አስራ ዘጠኝ"]
+tens = ["", "አስር", "ሃያ", "ሰላሳ", "አርባ", "ሃምሳ", "ስልሳ", "ሰባ"]
+
+def num_to_am(n):
+    if n < 10:
+        return ones[n]
+    if 10 <= n <= 19:
+        return teens[n - 10]
+    t, o = divmod(n, 10)
+    return tens[t] if o == 0 else f"{tens[t]} {ones[o]}"
+
+def letter_to_am(n):
+    if n <= 15:
+        return "ቢ"
+    if n <= 30:
+        return "አይ"
+    if n <= 45:
+        return "ኤን"
+    if n <= 60:
+        return "ጂ"
+    return "ኦ"
+
+for n in range(1, 76):
+    text = f"{letter_to_am(n)}፣ {num_to_am(n)}"
+    out_path = os.path.join("audio", f"call-{n}.mp3")
+    tts = gTTS(text=text, lang="am")
+    tts.save(out_path)
+    print(f"Saved: {out_path} -> {text}")
+
+print("Done! All 75 Amharic audio files created in ./audio/")
