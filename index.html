@@ -312,8 +312,8 @@ from telebot import types
 # ================= ማስተካከያዎች (Config) =================
 BOT_TOKEN = os.getenv("BOT_TOKEN", "9024782426:AAFS-tPDN0DsZ-qrxHHjFWpRegU3X9LI62c")
 FIREBASE_DB_URL = os.getenv(
-    "FIREBASE_DB_URL", "https://your-project-default-rtdb.firebaseio.com"
-)
+    "FIREBASE_DB_URL", "const FIREBASE_DB_URL = "https://reche-bingo1-default-rtdb.firebaseio.com";
+")
 GAME_URL = "https://rechebingo.github.io/RecheBingo/"
 ADMIN_ID = int(os.getenv("ADMIN_ID"7253155766"))
 
@@ -537,7 +537,7 @@ def grant_referral_bonus_if_eligible(invited_uid: int):
     pass
 
 
-# ================= ትዕዛዞች (Commands) =================
+# ================= ትዕዛዞች (Commands) 
 @bot.message_handler(commands=["start"])
 def cmd_start(message):
   uid = message.from_user.id
