@@ -3,11 +3,19 @@ import requests
 import telebot
 from telebot import types
 
-BOT_TOKEN = os.getenv("BOT_TOKEN", "9024782426:AAFS-tPDN0DsZ-qrxHHjFWpRegU3X9LI62c")
+BOT_TOKEN = os.getenv("BOT_TOKEN", "_9024782426:AAFS-tPDN0DsZ-qrxHHjFWpRegU3X9LI62c")
 ADMIN_ID = int(os.getenv("ADMIN_ID", "7253155766"))  # የእርስዎን Telegram Numeric ID ያስገቡ
 
 FIREBASE_DB_URL = os.getenv(
-    "FIREBASE_DB_URL", "https://reche-bingo1-default-rtdb.firebaseio.com"
+    "FIREBASE_DB_URL", "<div id="dep-info-box" style="font-size:12px;color:#374151;background:#f9fafb;padding:10px;border-radius:10px;border:1px solid #e5e7eb;margin-bottom:10px;line-height:1.6;">
+  <div>👤 <strong>ስም:</strong> Demeke Neguse Mebera</div>
+  <div>📱 <strong>Telebirr:</strong> <code>0931449126</code></div>
+  <div>🏦 <strong>CBE Birr:</strong> <code>0924559663</code></div>
+  <div style="font-size:11px;color:#6b7280;margin-top:4px;">
+    ገንዘቡን ካስገቡ በኋላ ከታች መጠኑን እና የደረሰኝ ቁጥሩን (Transaction ID) ያስገቡ።
+  </div>
+</div>
+"
 ).rstrip("/")
 GAME_URL = os.getenv(
     "GAME_URL", "https://rechebingo.github.io/reche-bingo1/"
