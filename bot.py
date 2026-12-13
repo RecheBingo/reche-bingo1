@@ -1,449 +1,480 @@
 import os
-import time
 import requests
 import telebot
 from telebot import types
 
-# ================= ማስተካከያዎች (Config) =================
-BOT_TOKEN = os.getenv("BOT_TOKEN", "9024782426:AAHH92RgDhZJrW5aSWgsCgW_d81ut_oGUNA")
+BOT_TOKEN = os.getenv("BOT_TOKEN", "YOUR_BOT_TOKEN_HERE")
+ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))  # የእርስዎን Telegram Numeric ID ያስገቡ
+
 FIREBASE_DB_URL = os.getenv(
-    "FIREBASE_DB_URL", "const FIREBASE_DB_URL = "https://reche-bingo1-default-rtdb.firebaseio.com";
-")
-GAME_URL = "https://rechebingo.github.io/reche-bingo1/"
-ADMIN_ID = int(os.getenv("ADMIN_ID", "7253155766"))  # የእርስዎ Telegram User ID
+    "FIREBASE_DB_URL", "https://reche-bingo1-default-rtdb.firebaseio.com"
+).rstrip("/")
+GAME_URL = os.getenv(
+    "GAME_URL", "https://rechebingo.github.io/reche-bingo1/"
+)
 
-TELEBIRR_NUMBER = "0931449126 (demeke neguse)"
-CBE_BIRR_NUMBER = "0924559663 (demeke neguse)"
+ACCOUNT_HOLDER = "Demeke Neguse Mebera"
+TELEBIRR_NUMBER = "0931449126"
+CBE_BIRR_NUMBER = "0924559663"
+REFERRAL_BONUS = 10.0
 
-bot = telebot.TeleBot(9024782426:AAFS-tPDN0DsZ-qrxHHjFWpRegU3X9LI62c)
+bot = telebot.TeleBot(BOT_TOKEN, parse_mode="HTML")
 
-# ================= የቋንቋ ጽሑፎች (AM / EN) =================
-TEXTS = {
-    "am": {
-        "welcome": (
-            "እንኳን ወደ *Reche Bingo* በደህና መጡ! 🎉\n\nከታች ካሉት ቁልፎች ወይም ከ *Menu* ትዕዛዞች"
-            " ይምረጡ፦"
-        ),
-        "choose_lang": (
-            "እባክዎ የሚፈልጉትን ቋንቋ ይምረጡ / Please choose your language:"
-        ),
-        "lang_updated": "✅ ቋንቋ ወደ *አማርኛ* ተቀይሯል።",
-        "play_btn": "🎮 መጫወት ጀምር",
-        "balance_btn": "💰 ሂሳቤን አሳይ",
-        "deposit_btn": "➕ ገንዘብ አስገባ",
-        "withdraw_btn": "➖ ገንዘብ አውጣ",
-        "play_msg": "🎮 *Reche Bingo* ለመጫወት ከታች ያለውን ቁልፍ ይጫኑ፦",
-        "open_game": "🚀 ጨዋታውን ክፈት (Play Now)",
-        "balance_msg": "💰 የአሁኑ ቀሪ ሂሳብዎ፡ *{balance:.2f} ብር*",
-        "deposit_msg": (
-            "➕ *ገንዘብ ለማስገባት (Deposit)*\n\n"
-            f"📱 *Telebirr:* `{0931449126}`\n"
-            f"🏦 *CBE Birr:* `{0924559663}`\n\n"
-            "ገንዘቡን ካስገቡ በኋላ የደረሰኝ ቁጥሩን (Transaction ID) ወይም የSMS መልዕክቱን እዚህ ይላኩ።"
-        ),
-        "deposit_received": (demeke neguse mebera
-            "⏳ የገቢ ማረጋገጫዎ ለአስተዳዳሪ ተልኳል። እንደተረጋገጠ ሂሳብዎ ላይ ይገባል።"
-        ),
-        "withdraw_ask_amount": "➖ ማውጣት የሚፈልጉትን የብር መጠን ያስገቡ (ለምሳሌ፡ 100)፦",
-        "withdraw_ask_phone": "📱 ገንዘቡ የሚላክበትን ስልክ ቁጥር እና ባንክ ይጻፉ (ለምሳሌ፡ Telebirr 0911...)፦",
-        "withdraw_low_bal": "❌ በቂ ቀሪ ሂሳብ የለዎትም። ቀሪ ሂሳብዎ፡ *{balance:.2f} ብር*",
-        "withdraw_sent": "✅ የ *{amount:.2f} ብር* የማውጣት ጥያቄዎ ለአስተዳዳሪ ተልኳል።",
-        "transfer_format": (
-            "💸 *ገንዘብ ለመላክ (Transfer)*\n\n"
-            "በዚህ ቅርጸት ይላኩ፡ `/transfer የተቀባይ_ID መጠን`\n"
-            "ለምሳሌ፡ `/transfer 987654321 50`"
-        ),
-        "transfer_success": "✅ *{amount:.2f} ብር* ወደ ተጠቃሚ `{to_id}` በተሳካ ሁኔታ ተልኳል።",
-        "transfer_received": "🎉 ከተጠቃሚ `{from_id}` *{amount:.2f} ብር* ደርሶዎታል!",
-        "invalid_input": "❌ የተሳሳተ አጻጻፍ ነው። እባክዎ በትክክል ይሞክሩ።",
-        "no_tx": "📄 እስካሁን ምንም የሂሳብ እንቅስቃሴ የለም።",
-        "tx_header": "📄 *የቅርብ ጊዜ እንቅስቃሴዎችዎ (Transactions)፦*\n\n",
-        "invite_msg": (
-            "🎁 *ጓደኛዎን ይጋብዙ (Invite)*\n\n"
-            "ይህንን ሊንክ ለጓደኞችዎ ያጋሩ፦\n`{link}`"
-        ),
-        "support_msg": "📞 *እርዳታ ከፈለጉ (Support)*\n\nአስተዳዳሪውን እዚህ ያግኙ፡ @RecheBingoSupport",
-    },
-    "en": {
-        "welcome": (
-            "Welcome to *Reche Bingo*! 🎉\n\nChoose an option below or use the"
-            " *Menu* commands:"
-        ),
-        "choose_lang": (
-            "Please choose your language / እባክዎ የሚፈልጉትን ቋንቋ ይምረጡ:"
-        ),
-        "lang_updated": "✅ Language changed to *English*.",
-        "play_btn": "🎮 Start playing",
-        "balance_btn": "💰 Show my balance",
-        "deposit_btn": "➕ Deposit money",
-        "withdraw_btn": "➖ Withdraw money",
-        "play_msg": "🎮 Tap the button below to launch *Reche Bingo*:",
-        "open_game": "🚀 Open Game (Play Now)",
-        "balance_msg": "💰 Your current balance: *{balance:.2f} ETB*",
-        "deposit_msg": (
-            "➕ *Deposit Money*\n\n"
-            f"📱 *Telebirr:* `{TELEBIRR_NUMBER}`\n"
-            f"🏦 *CBE Birr:* `{CBE_BIRR_NUMBER}`\n\n"
-            "After sending, paste your Transaction ID or SMS confirmation here."
-        ),
-        "deposit_received": (
-            "⏳ Your deposit proof has been sent to admin for approval."
-        ),
-        "withdraw_ask_amount": "➖ Enter the amount to withdraw (e.g., 100):",
-        "withdraw_ask_phone": "📱 Enter your phone number & method (e.g., Telebirr 0911...):",
-        "withdraw_low_bal": "❌ Insufficient balance. Current balance: *{balance:.2f} ETB*",
-        "withdraw_sent": "✅ Your withdrawal request of *{amount:.2f} ETB* has been sent.",
-        "transfer_format": (
-            "💸 *Send Money (Transfer)*\n\n"
-            "Use format: `/transfer RECEIVER_ID AMOUNT`\n"
-            "Example: `/transfer 987654321 50`"
-        ),
-        "transfer_success": "✅ Sent *{amount:.2f} ETB* to user `{to_id}`.",
-        "transfer_received": "🎉 You received *{amount:.2f} ETB* from user `{from_id}`!",
-        "invalid_input": "❌ Invalid format or amount. Please try again.",
-        "no_tx": "📄 No transactions found yet.",
-        "tx_header": "📄 *Recent Transactions:*\n\n",
-        "invite_msg": (
-            "🎁 *Bring Your Friend (Invite)*\n\n"
-            "Share your referral link:\n`{link}`"
-        ),
-        "support_msg": "📞 *Contact Us (Support)*\n\nReach our support team: @RecheBingoSupport",
-    },
-}
+# የተጠቃሚ ውይይት ሁኔታ (deposit / withdraw) እና ቋንቋ (am / en)
+user_states = {}
+user_langs = {}
 
-# ================= Firebase ረዳት ፈንክሽኖች =================
+
 def fb_get(path: str):
-    try:
-        r = requests.get(f"{FIREBASE_DB_URL}/{path}.json", timeout=5)
-        return r.json() if r.ok else None
-    except Exception as e:
-        print("FB GET error:", e)
-        return None
+    r = requests.get(f"{FIREBASE_DB_URL}/{path.lstrip('/')}.json", timeout=15)
+    r.raise_for_status()
+    return r.json()
 
 
 def fb_put(path: str, data):
-    try:
-        requests.put(f"{FIREBASE_DB_URL}/{path}.json", json=data, timeout=5)
-    except Exception as e:
-        print("FB PUT error:", e)
+    r = requests.put(
+        f"{FIREBASE_DB_URL}/{path.lstrip('/')}.json", json=data, timeout=15
+    )
+    r.raise_for_status()
+    return r.json()
 
 
 def fb_post(path: str, data):
+    r = requests.post(
+        f"{FIREBASE_DB_URL}/{path.lstrip('/')}.json", json=data, timeout=15
+    )
+    r.raise_for_status()
+    return r.json()
+
+
+def get_lang(uid: int) -> str:
+    if uid in user_langs:
+        return user_langs[uid]
     try:
-        requests.post(f"{FIREBASE_DB_URL}/{path}.json", json=data, timeout=5)
-    except Exception as e:
-        print("FB POST error:", e)
-
-
-def ensure_user(user):
-    uid = str(user.id)
-    data = fb_get(f"users/{uid}")
-    if not data:
-        data = {
-            "name": user.first_name or "Player",
-            "username": user.username or "",
-            "balance": 0.0,
-            "lang": "am",
-            "created_at": int(time.time()),
-        }
-        fb_put(f"users/{uid}", data)
-    return data
-
-
-def get_lang(user_id: int) -> str:
-    lang = fb_get(f"users/{user_id}/lang")
-    return lang if lang in ("am", "en") else "am"
-
-
-def get_balance(user_id: int) -> float:
-    bal = fb_get(f"users/{user_id}/balance")
-    return float(bal) if bal is not None else 0.0
-
-
-def update_balance(user_id: int, delta: float, tx_type: str, note: str = "") -> float:
-    current = get_balance(user_id)
-    new_bal = round(current + delta, 2)
-    fb_put(f"users/{user_id}/balance", new_bal)
-    fb_post(
-        f"transactions/{user_id}",
-        {
-            "type": tx_type,
-            "amount": delta,
-            "note": note,
-            "time": time.strftime("%Y-%m-%d %H:%M"),
-        },
-    )
-    return new_bal
-
-
-def main_keyboard(lang: str) -> types.ReplyKeyboardMarkup:
-    t = TEXTS[lang]
-    kb = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
-    kb.add(
-        types.KeyboardButton(t["play_btn"]),
-        types.KeyboardButton(t["balance_btn"]),
-        types.KeyboardButton(t["deposit_btn"]),
-        types.KeyboardButton(t["withdraw_btn"]),
-    )
-    return kb
-
-
-# ================= 1. /start =================
-@bot.message_handler(commands=["start"])
-def cmd_start(message):
-    user_data = ensure_user(message.from_user)
-    lang = user_data.get("lang", "am")
-
-    # የግብዣ ሊንክ (Referral) ካለ
-    parts = message.text.split()
-    if len(parts) > 1 and parts[1].isdigit():
-        ref_id = parts[1]
-        if ref_id != str(message.from_user.id) and not user_data.get("referred_by"):
-            fb_put(f"users/{message.from_user.id}/referred_by", ref_id)
-
-    bot.send_message(
-        message.chat.id,
-        TEXTS[lang]["welcome"],
-        parse_mode="Markdown",
-        reply_markup=main_keyboard(lang),
-    )
-
-
-# ================= 2. /language =================
-@bot.message_handler(commands=["language"])
-def cmd_language(message):
-    kb = types.InlineKeyboardMarkup(row_width=2)
-    kb.add(
-        types.InlineKeyboardButton("🇪🇹 አማርኛ", callback_data="lang_am"),
-        types.InlineKeyboardButton("🇬🇧 English", callback_data="lang_en"),
-    )
-    bot.send_message(message.chat.id, TEXTS["am"]["choose_lang"], reply_markup=kb)
-
-
-@bot.callback_query_handler(func=lambda c: c.data.startswith("lang_"))
-def on_lang_select(call):
-    new_lang = "am" if call.data == "lang_am" else "en"
-    fb_put(f"users/{call.from_user.id}/lang", new_lang)
-    t = TEXTS[new_lang]
-    bot.answer_callback_query(call.id, t["lang_updated"])
-    bot.edit_message_text(
-        t["lang_updated"],
-        call.message.chat.id,
-        call.message.message_id,
-        parse_mode="Markdown",
-    )
-    bot.send_message(
-        call.message.chat.id,
-        t["welcome"],
-        parse_mode="Markdown",
-        reply_markup=main_keyboard(new_lang),
-    )
-
-
-# ================= 3. /play =================
-@bot.message_handler(commands=["play"])
-@bot.message_handler(func=lambda m: m.text in [TEXTS["am"]["play_btn"], TEXTS["en"]["play_btn"]])
-def cmd_play(message):
-    lang = get_lang(message.from_user.id)
-    t = TEXTS[lang]
-    kb = types.InlineKeyboardMarkup()
-    # Telegram WebApp / Mini App ቁልፍ
-    kb.add(types.InlineKeyboardButton(t["open_game"], web_app=types.WebAppInfo(url=GAME_URL)))
-    bot.send_message(message.chat.id, t["play_msg"], parse_mode="Markdown", reply_markup=kb)
-
-
-# ================= 4. /balance =================
-@bot.message_handler(commands=["balance"])
-@bot.message_handler(func=lambda m: m.text in [TEXTS["am"]["balance_btn"], TEXTS["en"]["balance_btn"]])
-def cmd_balance(message):
-    lang = get_lang(message.from_user.id)
-    bal = get_balance(message.from_user.id)
-    bot.send_message(
-        message.chat.id,
-        TEXTS[lang]["balance_msg"].format(balance=bal),
-        parse_mode="Markdown",
-    )
-
-
-# ================= 5. /deposit =================
-@bot.message_handler(commands=["deposit"])
-@bot.message_handler(func=lambda m: m.text in [TEXTS["am"]["deposit_btn"], TEXTS["en"]["deposit_btn"]])
-def cmd_deposit(message):
-    lang = get_lang(message.from_user.id)
-    msg = bot.send_message(message.chat.id, TEXTS[lang]["deposit_msg"], parse_mode="Markdown")
-    bot.register_next_step_handler(msg, process_deposit_proof)
-
-
-def process_deposit_proof(message):
-    if message.text and message.text.startswith("/"):
-        return
-    uid = message.from_user.id
-    lang = get_lang(uid)
-    proof = message.text or "[Photo/Media]"
-
-    # ለአስተዳዳሪ (Admin) ማሳወቂያ መላክ
-    admin_text = (
-        f"📥 *አዲስ የገቢ ጥያቄ (Deposit)*\n"
-        f"👤 ተጠቃሚ፡ `{uid}` ({message.from_user.first_name})\n"
-        f"📝 መረጃ፡ `{proof}`\n\n"
-        f"ለማጽደቅ፡ `/addbal {uid} 100`"
-    )
-    bot.send_message(ADMIN_ID, admin_text, parse_mode="Markdown")
-    bot.send_message(message.chat.id, TEXTS[lang]["deposit_received"])
-
-
-# የአስተዳዳሪ ሂሳብ መጨመሪያ ትዕዛዝ: /addbal USER_ID AMOUNT
-@bot.message_handler(commands=["addbal"])
-def admin_add_balance(message):
-    if message.from_user.id != ADMIN_ID:
-        return
-    parts = message.text.split()
-    if len(parts) != 3:
-        bot.reply_to(message, "Usage: `/addbal USER_ID AMOUNT`", parse_mode="Markdown")
-        return
-    try:
-        target_id = int(parts[1])
-        amount = float(parts[2])
-        new_bal = update_balance(target_id, amount, "Deposit", "Admin approved")
-        bot.reply_to(message, f"✅ `{target_id}` ላይ {amount} ብር ተጨምሯል። አዲስ ሂሳብ፡ {new_bal}", parse_mode="Markdown")
-        bot.send_message(target_id, f"✅ *{amount:.2f} ብር* ሂሳብዎ ላይ ተጨምሯል! አዲስ ቀሪ ሂሳብ፡ *{new_bal:.2f} ብር*", parse_mode="Markdown")
-    except Exception as e:
-        bot.reply_to(message, f"Error: {e}")
-
-
-# ================= 6. /withdraw =================
-@bot.message_handler(commands=["withdraw"])
-@bot.message_handler(func=lambda m: m.text in [TEXTS["am"]["withdraw_btn"], TEXTS["en"]["withdraw_btn"]])
-def cmd_withdraw(message):
-    lang = get_lang(message.from_user.id)
-    msg = bot.send_message(message.chat.id, TEXTS[lang]["withdraw_ask_amount"])
-    bot.register_next_step_handler(msg, process_withdraw_amount)
-
-
-def process_withdraw_amount(message):
-    uid = message.from_user.id
-    lang = get_lang(uid)
-    t = TEXTS[lang]
-    try:
-        amount = float(message.text.strip())
-        if amount <= 0:
-            raise ValueError
+        lang = fb_get(f"users/{uid}/lang")
+        if lang in ("am", "en"):
+            user_langs[uid] = lang
+            return lang
     except Exception:
-        bot.send_message(message.chat.id, t["invalid_input"])
-        return
-
-    bal = get_balance(uid)
-    if amount > bal:
-        bot.send_message(message.chat.id, t["withdraw_low_bal"].format(balance=bal), parse_mode="Markdown")
-        return
-
-    msg = bot.send_message(message.chat.id, t["withdraw_ask_phone"])
-    bot.register_next_step_handler(msg, process_withdraw_details, amount)
+        pass
+    return "am"
 
 
-def process_withdraw_details(message, amount: float):
-    uid = message.from_user.id
-    lang = get_lang(uid)
-    t = TEXTS[lang]
-    details = message.text.strip()
-
-    # ሂሳቡን አስቀድሞ መቀነስ
-    update_balance(uid, -amount, "Withdraw", details)
-
-    admin_text = (
-        f"📤 *አዲስ የወጪ ጥያቄ (Withdraw)*\n"
-        f"👤 ተጠቃሚ፡ `{uid}` ({message.from_user.first_name})\n"
-        f"💰 መጠን፡ *{amount:.2f} ብር*\n"
-        f"📱 አድራሻ፡ `{details}`"
-    )
-    bot.send_message(ADMIN_ID, admin_text, parse_mode="Markdown")
-    bot.send_message(message.chat.id, t["withdraw_sent"].format(amount=amount), parse_mode="Markdown")
-
-
-# ================= 7. /transfer =================
-@bot.message_handler(commands=["transfer"])
-def cmd_transfer(message):
-    uid = message.from_user.id
-    lang = get_lang(uid)
-    t = TEXTS[lang]
-    parts = message.text.split()
-
-    if len(parts) != 3:
-        bot.send_message(message.chat.id, t["transfer_format"], parse_mode="Markdown")
-        return
-
+def set_lang(uid: int, lang: str):
+    user_langs[uid] = lang
     try:
-        to_id = int(parts[1])
-        amount = float(parts[2])
-        if amount <= 0 or to_id == uid:
-            raise ValueError
-    except Exception:
-        bot.send_message(message.chat.id, t["invalid_input"])
-        return
-
-    bal = get_balance(uid)
-    if amount > bal:
-        bot.send_message(message.chat.id, t["withdraw_low_bal"].format(balance=bal), parse_mode="Markdown")
-        return
-
-    if not fb_get(f"users/{to_id}"):
-        bot.send_message(message.chat.id, t["invalid_input"])
-        return
-
-    update_balance(uid, -amount, "Transfer Out", f"To {to_id}")
-    update_balance(to_id, amount, "Transfer In", f"From {uid}")
-
-    bot.send_message(message.chat.id, t["transfer_success"].format(amount=amount, to_id=to_id), parse_mode="Markdown")
-    try:
-        to_lang = get_lang(to_id)
-        bot.send_message(to_id, TEXTS[to_lang]["transfer_received"].format(amount=amount, from_id=uid), parse_mode="Markdown")
+        fb_put(f"users/{uid}/lang", lang)
     except Exception:
         pass
 
 
-# ================= 8. /transactions =================
-@bot.message_handler(commands=["transactions"])
-def cmd_transactions(message):
-    uid = message.from_user.id
-    lang = get_lang(uid)
-    t = TEXTS[lang]
-    txs = fb_get(f"transactions/{uid}")
+def get_balance(uid: int) -> float:
+    val = fb_get(f"users/{uid}/balance")
+    try:
+        return round(float(val or 0), 2)
+    except (TypeError, ValueError):
+        return 0.0
 
-    if not txs:
-        bot.send_message(message.chat.id, t["no_tx"])
+
+def set_balance(uid: int, amount: float) -> float:
+    rounded = round(float(amount), 2)
+    fb_put(f"users/{uid}/balance", rounded)
+    return rounded
+
+
+def add_transaction(uid: int, category: str, tx_type: str, amount: float, note: str, status: str):
+    tx_data = {
+        "category": category,
+        "type": tx_type,
+        "amount": round(float(amount), 2),
+        "note": note,
+        "status": status,
+    }
+    return fb_post(f"transactions/{uid}", tx_data)
+
+
+def ensure_user(message, referrer_id: int | None = None):
+    uid = message.from_user.id
+    existing = fb_get(f"users/{uid}")
+    if not isinstance(existing, dict):
+        user_obj = {
+            "id": uid,
+            "name": message.from_user.first_name or "Player",
+            "username": message.from_user.username or "",
+            "balance": 0.0,
+            "lang": get_lang(uid),
+            "referral_bonus_given": False,
+        }
+        if referrer_id and referrer_id != uid:
+            user_obj["invited_by"] = referrer_id
+        fb_put(f"users/{uid}", user_obj)
+        if referrer_id and referrer_id != uid:
+            fb_put(f"referrals/{referrer_id}/{uid}", True)
+    else:
+        if referrer_id and referrer_id != uid and not existing.get("invited_by"):
+            fb_put(f"users/{uid}/invited_by", referrer_id)
+            fb_put(f"referrals/{referrer_id}/{uid}", True)
+
+
+def main_menu_keyboard(lang: str) -> types.ReplyKeyboardMarkup:
+    kb = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    if lang == "en":
+        kb.row("🎮 Play Reche Bingo", "💰 Balance")
+        kb.row("➕ Deposit", "➖ Withdraw")
+        kb.row("🎁 Invite", "🌐 Language")
+    else:
+        kb.row("🎮 ቢንጎ ተጫወት", "💰 ቀሪ ሂሳብ")
+        kb.row("➕ ገቢ አስገባ", "➖ ወጪ አውጣ")
+        kb.row("🎁 ጋብዝ", "🌐 ቋንቋ")
+    return kb
+
+
+def play_inline_keyboard(lang: str) -> types.InlineKeyboardMarkup:
+    ikb = types.InlineKeyboardMarkup()
+    label = "🚀 Open Reche Bingo" if lang == "en" else "🚀 Reche Bingo ክፈት"
+    ikb.add(types.InlineKeyboardButton(text=label, web_app=types.WebAppInfo(url=GAME_URL)))
+    return ikb
+
+
+@bot.message_handler(commands=["start"])
+def cmd_start(message):
+    uid = message.from_user.id
+    parts = message.text.split()
+    ref_id = None
+    if len(parts) > 1 and parts[1].startswith("ref_"):
+        try:
+            ref_id = int(parts[1].replace("ref_", "").strip())
+        except ValueError:
+            ref_id = None
+
+    try:
+        ensure_user(message, ref_id)
+    except Exception as e:
+        bot.send_message(uid, f"Database error: {e}")
         return
 
-    # የመጨረሻዎቹን 10 እንቅስቃሴዎች ማሳየት
-    items = list(txs.values())[-10:]
-    lines = [t["tx_header"]]
-    for item in reversed(items):
-        sign = "+" if item["amount"] >= 0 else ""
-        lines.append(f"• *{item['type']}*: `{sign}{item['amount']:.2f} ETB` ({item.get('time', '')})")
-
-    bot.send_message(message.chat.id, "\n".join(lines), parse_mode="Markdown")
-
-
-# ================= 9. /invite =================
-@bot.message_handler(commands=["invite"])
-def cmd_invite(message):
-    uid = message.from_user.id
     lang = get_lang(uid)
-    bot_username = bot.get_me().username
-    link = f"https://t.me/{bot_username}?start={uid}"
+    if lang == "en":
+        msg = (
+            f"Welcome to <b>Reche Bingo</b>!\n\n"
+            f"Account: <b>{ACCOUNT_HOLDER}</b>\n"
+            f"Telebirr: <code>{TELEBIRR_NUMBER}</code>\n"
+            f"CBE Birr: <code>{CBE_BIRR_NUMBER}</code>"
+        )
+    else:
+        msg = (
+            f"እንኳን ወደ <b>Reche Bingo</b> በደህና መጡ!\n\n"
+            f"የሂሳብ ስም: <b>{ACCOUNT_HOLDER}</b>\n"
+            f"Telebirr: <code>{TELEBIRR_NUMBER}</code>\n"
+            f"CBE Birr: <code>{CBE_BIRR_NUMBER}</code>"
+        )
+    bot.send_message(uid, msg, reply_markup=main_menu_keyboard(lang))
     bot.send_message(
-        message.chat.id,
-        TEXTS[lang]["invite_msg"].format(link=link),
-        parse_mode="Markdown",
+        uid,
+        "👇" if lang == "en" else "ጨዋታውን ለመክፈት ከታች ይጫኑ:",
+        reply_markup=play_inline_keyboard(lang),
     )
 
 
-# ================= 10. /support =================
-@bot.message_handler(commands=["support"])
-def cmd_support(message):
-    lang = get_lang(message.from_user.id)
-    bot.send_message(message.chat.id, TEXTS[lang]["support_msg"], parse_mode="Markdown")
+@bot.message_handler(commands=["play"])
+@bot.message_handler(func=lambda m: m.text in ["🎮 ቢንጎ ተጫወት", "🎮 Play Reche Bingo"])
+def cmd_play(message):
+    uid = message.from_user.id
+    lang = get_lang(uid)
+    txt = "Open Reche Bingo Mini App:" if lang == "en" else "የ Reche Bingo ጨዋታን ይክፈቱ:"
+    bot.send_message(uid, txt, reply_markup=play_inline_keyboard(lang))
+
+
+@bot.message_handler(commands=["balance"])
+@bot.message_handler(func=lambda m: m.text in ["💰 ቀሪ ሂሳብ", "💰 Balance"])
+def cmd_balance(message):
+    uid = message.from_user.id
+    lang = get_lang(uid)
+    try:
+        bal = get_balance(uid)
+        if lang == "en":
+            bot.send_message(uid, f"💰 Your current balance: <b>{bal:.2f} ETB</b>")
+        else:
+            bot.send_message(uid, f"💰 የአሁኑ ቀሪ ሂሳብዎ: <b>{bal:.2f} ብር</b>")
+    except Exception as e:
+        bot.send_message(uid, f"Error: {e}")
+
+
+@bot.message_handler(commands=["lang"])
+@bot.message_handler(func=lambda m: m.text in ["🌐 ቋንቋ", "🌐 Language"])
+def cmd_lang(message):
+    uid = message.from_user.id
+    ikb = types.InlineKeyboardMarkup()
+    ikb.row(
+        types.InlineKeyboardButton("🇪🇹 አማርኛ", callback_data="set_lang_am"),
+        types.InlineKeyboardButton("🇬🇧 English", callback_data="set_lang_en"),
+    )
+    bot.send_message(uid, "ቋንቋ ይምረጡ / Choose language:", reply_markup=ikb)
+
+
+@bot.callback_query_handler(func=lambda c: c.data in ["set_lang_am", "set_lang_en"])
+def cb_set_lang(call):
+    uid = call.from_user.id
+    lang = "en" if call.data == "set_lang_en" else "am"
+    set_lang(uid, lang)
+    bot.answer_callback_query(call.id, "Saved")
+    done_txt = "Language set to English." if lang == "en" else "ቋንቋ ወደ አማርኛ ተቀይሯል።"
+    bot.send_message(uid, done_txt, reply_markup=main_menu_keyboard(lang))
+
+
+@bot.message_handler(commands=["invite"])
+@bot.message_handler(func=lambda m: m.text in ["🎁 ጋብዝ", "🎁 Invite"])
+def cmd_invite(message):
+    uid = message.from_user.id
+    lang = get_lang(uid)
+    bot_user = bot.get_me().username
+    ref_link = f"https://t.me/{bot_user}?start=ref_{uid}"
+    refs = fb_get(f"referrals/{uid}")
+    count = len(refs) if isinstance(refs, dict) else 0
+
+    if lang == "en":
+        txt = (
+            f"🎁 <b>Invite Friends</b>\n"
+            f"Invited users: <b>{count}</b>\n"
+            f"Bonus per approved deposit: <b>{REFERRAL_BONUS:.2f} ETB</b>\n\n"
+            f"Your link:\n<code>{ref_link}</code>"
+        )
+    else:
+        txt = (
+            f"🎁 <b>ጓደኞችን ይጋብዙ</b>\n"
+            f"የተጋበዙ ሰዎች ብዛት: <b>{count}</b>\n"
+            f"የተጋባዥ ገቢ ሲጸድቅ የሚገኝ ቦነስ: <b>{REFERRAL_BONUS:.2f} ብር</b>\n\n"
+            f"የግብዣ ሊንክዎ:\n<code>{ref_link}</code>"
+        )
+    bot.send_message(uid, txt)
+
+
+@bot.message_handler(commands=["deposit"])
+@bot.message_handler(func=lambda m: m.text in ["➕ ገቢ አስገባ", "➕ Deposit"])
+def cmd_deposit(message):
+    uid = message.from_user.id
+    lang = get_lang(uid)
+    user_states[uid] = {"step": "awaiting_deposit_info"}
+
+    if lang == "en":
+        txt = (
+            f"➕ <b>Deposit Instructions</b>\n"
+            f"Name: <b>{ACCOUNT_HOLDER}</b>\n"
+            f"Telebirr: <code>{TELEBIRR_NUMBER}</code>\n"
+            f"CBE Birr: <code>{CBE_BIRR_NUMBER}</code>\n\n"
+            f"Send amount and transaction reference in one message, e.g.:\n"
+            f"<code>100 TX12345678</code>"
+        )
+    else:
+        txt = (
+            f"➕ <b>የገቢ ማስገቢያ መመሪያ</b>\n"
+            f"የሂሳብ ስም: <b>{ACCOUNT_HOLDER}</b>\n"
+            f"Telebirr: <code>{TELEBIRR_NUMBER}</code>\n"
+            f"CBE Birr: <code>{CBE_BIRR_NUMBER}</code>\n\n"
+            f"ገንዘቡን ካስገቡ በኋላ መጠኑን እና የደረሰኝ ቁጥር በአንድ መልዕክት ይላኩ (ለምሳሌ: <code>100 TX12345678</code>):"
+        )
+    bot.send_message(uid, txt)
+
+
+@bot.message_handler(commands=["withdraw"])
+@bot.message_handler(func=lambda m: m.text in ["➖ ወጪ አውጣ", "➖ Withdraw"])
+def cmd_withdraw(message):
+    uid = message.from_user.id
+    lang = get_lang(uid)
+    user_states[uid] = {"step": "awaiting_withdraw_info"}
+
+    if lang == "en":
+        txt = (
+            f"➖ <b>Withdraw Request</b>\n"
+            f"Send amount and receiving account (Telebirr/CBE), e.g.:\n"
+            f"<code>100 Telebirr 0911223344</code>"
+        )
+    else:
+        txt = (
+            f"➖ <b>የወጪ ጥያቄ</b>\n"
+            f"የሚወጣውን ብር መጠን እና የሚላክበትን ስልክ/ባንክ በአንድ መልዕክት ይላኩ (ለምሳሌ: <code>100 Telebirr 0911223344</code>):"
+        )
+    bot.send_message(uid, txt)
+
+
+@bot.message_handler(func=lambda m: m.from_user.id in user_states)
+def handle_state_input(message):
+    uid = message.from_user.id
+    lang = get_lang(uid)
+    state = user_states.get(uid, {})
+    step = state.get("step")
+    text = (message.text or "").strip()
+
+    if step == "awaiting_deposit_info":
+        parts = text.split(maxsplit=1)
+        try:
+            amt = round(float(parts[0]), 2)
+            if amt <= 0:
+                raise ValueError
+        except (IndexError, ValueError):
+            bot.send_message(uid, "እባክዎ ትክክለኛ መጠን እና ደረሰኝ ያስገቡ (ለምሳሌ: 100 TX12345)።")
+            return
+
+        ref = parts[1].strip() if len(parts) > 1 else "NoRef"
+        tx_res = add_transaction(uid, "deposit", "Deposit", amt, ref, "pending")
+        tx_key = (tx_res or {}).get("name", "")
+        user_states.pop(uid, None)
+
+        bot.send_message(
+            uid,
+            f"⏳ የ <b>{amt:.2f} ብር</b> የገቢ ጥያቄ ተልኳል (Ref: <code>{ref}</code>)። በአስተዳዳሪ ሲጸድቅ ሂሳብዎ ይጨምራል።",
+        )
+
+        if ADMIN_ID:
+            ikb = types.InlineKeyboardMarkup()
+            ikb.row(
+                types.InlineKeyboardButton("✅ አጽድቅ", callback_data=f"dep_app_{uid}_{amt}_{tx_key}"),
+                types.InlineKeyboardButton("❌ ውድቅ አድርግ", callback_data=f"dep_rej_{uid}_{amt}_{tx_key}"),
+            )
+            bot.send_message(
+                ADMIN_ID,
+                f"📥 <b>አዲስ የገቢ ጥያቄ</b>\n"
+                f"User ID: <code>{uid}</code>\n"
+                f"Amount: <b>{amt:.2f} ብር</b>\n"
+                f"Ref: <code>{ref}</code>",
+                reply_markup=ikb,
+            )
+
+    elif step == "awaiting_withdraw_info":
+        parts = text.split(maxsplit=1)
+        try:
+            amt = round(float(parts[0]), 2)
+            if amt <= 0:
+                raise ValueError
+        except (IndexError, ValueError):
+            bot.send_message(uid, "እባክዎ ትክክለኛ መጠን እና አድራሻ ያስገቡ (ለምሳሌ: 100 Telebirr 0911223344)።")
+            return
+
+        dest = parts[1].strip() if len(parts) > 1 else "Unspecified"
+        cur_bal = get_balance(uid)
+        if amt > cur_bal:
+            user_states.pop(uid, None)
+            bot.send_message(uid, f"❌ በቂ ቀሪ ሂሳብ የለዎትም (ቀሪ ሂሳብ: <b>{cur_bal:.2f} ብር</b>)።")
+            return
+
+        new_bal = set_balance(uid, cur_bal - amt)
+        tx_res = add_transaction(uid, "withdraw", "Withdraw", -amt, dest, "pending")
+        tx_key = (tx_res or {}).get("name", "")
+        user_states.pop(uid, None)
+
+        bot.send_message(
+            uid,
+            f"✅ የ <b>{amt:.2f} ብር</b> የወጪ ጥያቄ ተመዝግቧል። ቀሪ ሂሳብ: <b>{new_bal:.2f} ብር</b>።",
+        )
+
+        if ADMIN_ID:
+            ikb = types.InlineKeyboardMarkup()
+            ikb.row(
+                types.InlineKeyboardButton("✅ አጽድቅ", callback_data=f"wd_app_{uid}_{amt}_{tx_key}"),
+                types.InlineKeyboardButton("❌ ውድቅ አድርግ", callback_data=f"wd_rej_{uid}_{amt}_{tx_key}"),
+            )
+            bot.send_message(
+                ADMIN_ID,
+                f"📤 <b>አዲስ የወጪ ጥያቄ</b>\n"
+                f"User ID: <code>{uid}</code>\n"
+                f"Amount: <b>{amt:.2f} ብር</b>\n"
+                f"To: <code>{dest}</code>",
+                reply_markup=ikb,
+            )
+
+
+@bot.callback_query_handler(func=lambda c: c.data.startswith(("dep_app_", "dep_rej_", "wd_app_", "wd_rej_")))
+def handle_admin_callbacks(call):
+    if ADMIN_ID and call.from_user.id != ADMIN_ID:
+        bot.answer_callback_query(call.id, "Admin only", show_alert=True)
+        return
+
+    parts = call.data.split("_", 4)
+    action_grp = f"{parts[0]}_{parts[1]}"
+    target_uid = int(parts[2])
+    amt = round(float(parts[3]), 2)
+    tx_key = parts[4] if len(parts) > 4 else ""
+
+    if action_grp == "dep_app":
+        cur_bal = get_balance(target_uid)
+        set_balance(target_uid, cur_bal + amt)
+        if tx_key:
+            fb_put(f"transactions/{target_uid}/{tx_key}/status", "approved")
+
+        # Referral bonus check on first approved deposit
+        u_data = fb_get(f"users/{target_uid}") or {}
+        inviter = u_data.get("invited_by")
+        if inviter and not u_data.get("referral_bonus_given"):
+            try:
+                inv_uid = int(inviter)
+                inv_bal = get_balance(inv_uid)
+                set_balance(inv_uid, inv_bal + REFERRAL_BONUS)
+                add_transaction(
+                    inv_uid, "referral", "Referral Bonus", REFERRAL_BONUS, f"From {target_uid}", "approved"
+                )
+                fb_put(f"users/{target_uid}/referral_bonus_given", True)
+                bot.send_message(inv_uid, f"🎁 የጋበዙት ተጠቃሚ ገቢ በማጽደቁ <b>{REFERRAL_BONUS:.2f} ብር</b> ቦነስ ተጨምሮልዎታል!")
+            except Exception:
+                pass
+
+        bot.edit_message_text(
+            f"{call.message.text}\n\n✅ <b>Approved</b>",
+            call.message.chat.id,
+            call.message.message_id,
+        )
+        bot.send_message(target_uid, f"✅ የ <b>{amt:.2f} ብር</b> ገቢዎ ጸድቋል!")
+
+    elif action_grp == "dep_rej":
+        if tx_key:
+            fb_put(f"transactions/{target_uid}/{tx_key}/status", "rejected")
+        bot.edit_message_text(
+            f"{call.message.text}\n\n❌ <b>Rejected</b>",
+            call.message.chat.id,
+            call.message.message_id,
+        )
+        bot.send_message(target_uid, f"❌ የ <b>{amt:.2f} ብር</b> የገቢ ጥያቄ ውድቅ ተደርጓል።")
+
+    elif action_grp == "wd_app":
+        if tx_key:
+            fb_put(f"transactions/{target_uid}/{tx_key}/status", "approved")
+        bot.edit_message_text(
+            f"{call.message.text}\n\n✅ <b>Approved</b>",
+            call.message.chat.id,
+            call.message.message_id,
+        )
+        bot.send_message(target_uid, f"✅ የ <b>{amt:.2f} ብር</b> የወጪ ጥያቄዎ ጸድቋል።")
+
+    elif action_grp == "wd_rej":
+        cur_bal = get_balance(target_uid)
+        set_balance(target_uid, cur_bal + amt)
+        if tx_key:
+            fb_put(f"transactions/{target_uid}/{tx_key}/status", "rejected")
+        bot.edit_message_text(
+            f"{call.message.text}\n\n❌ <b>Rejected & Refunded</b>",
+            call.message.chat.id,
+            call.message.message_id,
+        )
+        bot.send_message(target_uid, f"❌ የ <b>{amt:.2f} ብር</b> ወጪ ውድቅ በመደረጉ ብሩ ወደ ሂሳብዎ ተመልሷል።")
+
+    bot.answer_callback_query(call.id, "Done")
+
+
+@bot.message_handler(commands=["addbal"])
+def cmd_addbal(message):
+    if ADMIN_ID and message.from_user.id != ADMIN_ID:
+        return
+    parts = message.text.split()
+    if len(parts) < 3:
+        bot.send_message(message.chat.id, "አጠቃቀም: /addbal <user_id> <amount>")
+        return
+    target_uid = int(parts[1])
+    amt = round(float(parts[2]), 2)
+    new_bal = set_balance(target_uid, get_balance(target_uid) + amt)
+    add_transaction(target_uid, "admin", "Admin Credit", amt, "Manual addbal", "approved")
+    bot.send_message(message.chat.id, f"✅ ለ <code>{target_uid}</code> +{amt:.2f} ብር ተጨምሯል። አዲስ ሂሳብ: <b>{new_bal:.2f} ብር</b>")
+    bot.send_message(target_uid, f"💰 <b>{amt:.2f} ብር</b> ወደ ሂሳብዎ ገብቷል። አዲስ ቀሪ ሂሳብ: <b>{new_bal:.2f} ብር</b>")
 
 
 if __name__ == "__main__":
-    print("Reche Bingo Bot is running...")
+    print("Reche Bingo bot is running...")
     bot.infinity_polling(skip_pending=True)
