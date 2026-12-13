@@ -13,7 +13,7 @@
     body {
       margin: 0;
       padding: 12px;
-      background: #f3f1f8;
+      background: #f4f2f8;
       color: #111827;
     }
     .app-wrap {
@@ -25,44 +25,41 @@
     .top-bar {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-    .top-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      gap: 10px;
+      margin-bottom: 10px;
     }
     .back-circle {
       width: 34px;
       height: 34px;
       border-radius: 50%;
       border: none;
-      background: #e2dfec;
+      background: #e3e0ec;
       color: #1f2937;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       cursor: pointer;
+      flex-shrink: 0;
     }
     .page-title {
       font-size: 17px;
       font-weight: 800;
       color: #111827;
     }
-    .top-right {
+
+    /* Action Pills Row */
+    .top-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       flex-wrap: wrap;
+      margin-bottom: 12px;
     }
     .bal-chip {
       background: #ffffff;
       color: #16a34a;
       font-weight: 800;
       font-size: 13px;
-      padding: 6px 12px;
+      padding: 7px 14px;
       border-radius: 999px;
       box-shadow: 0 2px 8px rgba(17, 24, 39, 0.06);
     }
@@ -84,7 +81,7 @@
     .stat-name {
       font-size: 11px;
       color: #6b7280;
-      margin-bottom: 2px;
+      margin-bottom: 3px;
       font-weight: 600;
     }
     .stat-num {
@@ -99,7 +96,7 @@
     /* Main Split Section */
     .split-grid {
       display: grid;
-      grid-template-columns: 1.06fr 1fr;
+      grid-template-columns: 1.05fr 1fr;
       gap: 10px;
       align-items: start;
     }
@@ -115,7 +112,6 @@
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 5px;
-      margin-bottom: 8px;
     }
     .b-pill {
       height: 28px;
@@ -138,14 +134,15 @@
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 5px;
+      margin-top: 8px;
     }
     .m-cell {
-      height: 28px;
-      border-radius: 8px;
+      height: 26px;
+      border-radius: 7px;
       background: #f9fafb;
       border: 1px solid #e5e7eb;
       color: #111827;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -165,19 +162,19 @@
     }
     .call-card {
       text-align: center;
-      padding: 16px 10px;
+      padding: 18px 10px;
     }
     .call-label {
       font-size: 11px;
       font-weight: 700;
       color: #6b7280;
       letter-spacing: 0.6px;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
     .call-ring {
-      width: 92px;
-      height: 92px;
-      margin: 0 auto 14px;
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 16px;
       border-radius: 50%;
       background: #7e22ce;
       color: #ffffff;
@@ -186,7 +183,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 6px 16px rgba(126, 34, 206, 0.25);
+      box-shadow: 0 6px 16px rgba(126, 34, 206, 0.22);
     }
     .recent-label {
       font-size: 11px;
@@ -200,10 +197,10 @@
       justify-content: center;
       gap: 5px;
       flex-wrap: wrap;
-      min-height: 22px;
+      min-height: 20px;
     }
     .r-chip {
-      padding: 4px 8px;
+      padding: 3px 8px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
@@ -213,7 +210,7 @@
 
     .status-card {
       text-align: center;
-      padding: 22px 12px;
+      padding: 24px 12px;
       color: #6b7280;
       font-size: 13px;
     }
@@ -242,7 +239,7 @@
       padding: 8px 10px;
       border-radius: 10px;
       border: 1px solid #d1d5db;
-      background: #f9fafb;
+      background: #ffffff;
       color: #111827;
       font-size: 14px;
       font-weight: 700;
@@ -255,6 +252,11 @@
       font-weight: 700;
       color: #ffffff;
       cursor: pointer;
+    }
+    .btn-pill {
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12px;
     }
     .btn-sm {
       padding: 6px 10px;
@@ -325,16 +327,16 @@
   <div class="app-wrap">
     <!-- Top Header -->
     <div class="top-bar">
-      <div class="top-left">
-        <button type="button" class="back-circle" id="btn-back">←</button>
-        <div class="page-title">Game in Progress</div>
-      </div>
-      <div class="top-right">
-        <button type="button" id="open-admin-btn" class="btn btn-sm b-spk">🛡️ Admin</button>
-        <button type="button" id="open-dep-btn" class="btn btn-sm b-start">+ ገቢ</button>
-        <button type="button" id="open-wd-btn" class="btn btn-sm b-del">- ወጪ</button>
-        <div class="bal-chip" id="bal-display">0.00 ብር</div>
-      </div>
+      <button type="button" class="back-circle" id="btn-back">←</button>
+      <div class="page-title">Game in Progress</div>
+    </div>
+
+    <!-- Action Pills -->
+    <div class="top-actions">
+      <button type="button" id="open-admin-btn" class="btn btn-pill b-spk">🛡️ Admin</button>
+      <button type="button" id="open-dep-btn" class="btn btn-pill b-start">+ ገቢ</button>
+      <button type="button" id="open-wd-btn" class="btn btn-pill b-del">- ወጪ</button>
+      <div class="bal-chip" id="bal-display">0.00 ብር</div>
     </div>
 
     <!-- Admin Panel -->
@@ -414,7 +416,7 @@
       </div>
     </div>
 
-    <!-- Left 1-75 Board + Right Call Box -->
+    <!-- Left BINGO Board + Right Call Box -->
     <div class="split-grid">
       <div class="card">
         <div class="bingo-heads">
@@ -424,7 +426,7 @@
           <div class="b-pill p-g">G</div>
           <div class="b-pill p-o">O</div>
         </div>
-        <div class="master-board" id="master-board"></div>
+        <div class="master-board" id="master-board" style="display:none;"></div>
       </div>
 
       <div class="right-stack">
@@ -472,15 +474,15 @@
         <button type="button" id="btn-bingo" class="btn b-bingo" disabled>BINGO!</button>
       </div>
 
-      <div class="cartela-head" id="c-title">ካርቴላ #01</div>
-      <div class="cartela-board" id="c-board"></div>
+      <div class="cartela-head" id="c-title" style="display:none;">ካርቴላ #01</div>
+      <div class="cartela-board" id="c-board" style="display:none;"></div>
       <div class="msg-footer" id="footer-msg"></div>
     </div>
   </div>
 
   <script>
     const FIREBASE_DB_URL = "https://reche-bingo1-default-rtdb.firebaseio.com";
-    const ADMIN_UIDS = ["YOUR_TELEGRAM_ID"]; // የራስዎን Telegram ID እዚህ ያስገቡ
+    const ADMIN_UIDS = ["YOUR_TELEGRAM_ID"];
     const ADMIN_PIN = "2026";
 
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
@@ -577,7 +579,6 @@
       document.getElementById("bal-display").textContent = `${bal.toFixed(2)} ብር`;
     }
 
-    /* Back button */
     document.getElementById("btn-back").addEventListener("click", () => {
       if (window.history.length > 1) {
         window.history.back();
@@ -593,7 +594,7 @@
     function isAuthorizedAdmin() {
       if (tgUserId && ADMIN_UIDS.includes(tgUserId)) return true;
       if (urlParams.get("admin") === "1") return true;
-      const entered = prompt("093507:");
+      const entered = prompt("Admin PIN ያስገቡ:");
       return entered === ADMIN_PIN;
     }
 
@@ -607,13 +608,11 @@
           admPendingList.innerHTML = "ምንም pending የገቢ ጥያቄ የለም።";
           return;
         }
-
         const entries = Object.entries(data).filter(([, v]) => v && v.status === "pending");
         if (!entries.length) {
           admPendingList.innerHTML = "ምንም pending የገቢ ጥያቄ የለም።";
           return;
         }
-
         admPendingList.innerHTML = "";
         entries.forEach(([key, item]) => {
           const row = document.createElement("div");
@@ -875,6 +874,7 @@
     /* Master 1-75 Board */
     function drawMaster() {
       const box = document.getElementById("master-board");
+      box.style.display = "grid";
       box.innerHTML = "";
       for (let r = 0; r < 15; r++) {
         for (let c = 0; c < 5; c++) {
@@ -936,9 +936,12 @@
     }
 
     function drawCartela() {
+      const head = document.getElementById("c-title");
       const board = document.getElementById("c-board");
+      head.style.display = "block";
+      board.style.display = "grid";
       board.innerHTML = "";
-      document.getElementById("c-title").textContent = `ካርቴላ #${String(cNum).padStart(2, "0")}`;
+      head.textContent = `ካርቴላ #${String(cNum).padStart(2, "0")}`;
 
       cGrid.forEach((val, idx) => {
         const tile = document.createElement("div");
@@ -1018,4 +1021,115 @@
     document.getElementById("btn-start").addEventListener("click", async () => {
       try {
         await loadBal(true);
-        bet = parseFloat(document.getElement
+        bet = parseFloat(document.getElementById("bet-sel").value) || 10;
+        let v = parseInt(document.getElementById("c-input").value, 10) || 1;
+        cNum = Math.max(1, Math.min(500, v));
+
+        if (bal < bet) {
+          showFooter(`በቂ ሂሳብ የለዎትም (${bal.toFixed(2)} ብር)::`, true);
+          return;
+        }
+
+        stopAuto();
+        called = [];
+        marked = new Set([12]);
+        cGrid = makeCartela(cNum);
+        live = true;
+
+        await commitBal(bal - bet, "Game Stake", -bet, `Cartela #${cNum}`);
+
+        document.getElementById("s-players").textContent = "1";
+        document.getElementById("s-bet").textContent = String(bet);
+        document.getElementById("s-derash").textContent = String(bet * 2);
+        document.getElementById("wait-msg").textContent = "Game is live! Draw numbers or call BINGO.";
+        document.getElementById("btn-draw").disabled = false;
+        document.getElementById("btn-auto").disabled = false;
+        document.getElementById("btn-bingo").disabled = false;
+        showFooter(`ካርቴላ #${cNum} ገብቷል (-${bet} ብር)::`);
+
+        drawMaster();
+        drawCallArea();
+        drawCartela();
+      } catch (err) {
+        showFooter(`መጀመር አልተቻለም: ${err.message}`, true);
+      }
+    });
+
+    document.getElementById("btn-del").addEventListener("click", async () => {
+      try {
+        stopAuto();
+        if (live && bet > 0) {
+          await commitBal(bal + bet, "Card Refund", bet, `Deleted Cartela #${cNum}`);
+        }
+        live = false;
+        called = [];
+        marked = new Set([12]);
+        cNum = 1;
+        document.getElementById("c-input").value = 1;
+        cGrid = makeCartela(cNum);
+        document.getElementById("s-players").textContent = "0";
+        document.getElementById("s-call").textContent = "0";
+        document.getElementById("wait-msg").textContent = "Please wait for this game to be completed.";
+        document.getElementById("btn-draw").disabled = true;
+        document.getElementById("btn-auto").disabled = true;
+        document.getElementById("btn-bingo").disabled = true;
+        document.getElementById("master-board").style.display = "none";
+        document.getElementById("c-title").style.display = "none";
+        document.getElementById("c-board").style.display = "none";
+        showFooter("ካርቴላው ተሰርዟል።");
+        drawCallArea();
+      } catch (err) {
+        showFooter(`መሰረዝ አልተቻለም: ${err.message}`, true);
+      }
+    });
+
+    document.getElementById("btn-draw").addEventListener("click", pickNext);
+
+    document.getElementById("btn-auto").addEventListener("click", () => {
+      if (autoTimer) {
+        stopAuto();
+      } else {
+        pickNext();
+        autoTimer = setInterval(pickNext, 3000);
+        const b = document.getElementById("btn-auto");
+        b.textContent = "Auto: ON";
+        b.classList.add("on");
+      }
+    });
+
+    document.getElementById("btn-spk").addEventListener("click", () => {
+      speakerEnabled = !speakerEnabled;
+      document.getElementById("btn-spk").textContent = speakerEnabled ? "🔊 Speaker: ON" : "🔇 Speaker: OFF";
+      if (!speakerEnabled && "speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    });
+
+    document.getElementById("btn-bingo").addEventListener("click", async () => {
+      try {
+        if (!live) return;
+        if (!checkWin()) {
+          showFooter("ገና BINGO አልተሟላም!", true);
+          return;
+        }
+        live = false;
+        stopAuto();
+        const win = bet * 2;
+        await commitBal(bal + win, "Game Win", win, `BINGO Cartela #${cNum}`);
+        document.getElementById("btn-draw").disabled = true;
+        document.getElementById("btn-auto").disabled = true;
+        document.getElementById("btn-bingo").disabled = true;
+        document.getElementById("wait-msg").textContent = `Winner! +${win.toFixed(2)} ብር`;
+        showFooter(`🎉 BINGO! ${win.toFixed(2)} ብር አሸንፈዋል!`);
+      } catch (err) {
+        showFooter(`ሽልማት መመዝገብ አልተቻለም: ${err.message}`, true);
+      }
+    });
+
+    // Init
+    drawCallArea();
+    loadBal(false);
+    setInterval(() => loadBal(true), 5000);
+  </script>
+</body>
+</html>
