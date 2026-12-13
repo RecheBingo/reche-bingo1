@@ -3,8 +3,8 @@ import requests
 import telebot
 from telebot import types
 
-BOT_TOKEN = os.getenv("BOT_TOKEN", "YOUR_BOT_TOKEN_HERE")
-ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))  # የእርስዎን Telegram Numeric ID ያስገቡ
+BOT_TOKEN = os.getenv("BOT_TOKEN", "9024782426:AAFS-tPDN0DsZ-qrxHHjFWpRegU3X9LI62c")
+ADMIN_ID = int(os.getenv("ADMIN_ID", "7253155766"))  # የእርስዎን Telegram Numeric ID ያስገቡ
 
 FIREBASE_DB_URL = os.getenv(
     "FIREBASE_DB_URL", "https://reche-bingo1-default-rtdb.firebaseio.com"
