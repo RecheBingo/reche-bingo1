@@ -288,6 +288,29 @@
     .b-spk { background: #7e22ce; }
     .b-bingo { background: #16a34a; }
 
+    /* Transaction List Styles */
+    .tx-item {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .tx-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+    }
+    .tx-plus { color: #16a34a; }
+    .tx-minus { color: #dc2626; }
+    .tx-meta {
+      color: #6b7280;
+      font-size: 11px;
+      margin-top: 3px;
+    }
+
     .cartela-head {
       font-size: 15px;
       font-weight: 800;
@@ -350,7 +373,20 @@
       <button type="button" id="open-admin-btn" class="btn btn-pill b-spk">🛡️ Admin</button>
       <button type="button" id="open-dep-btn" class="btn btn-pill b-start">+ ገቢ</button>
       <button type="button" id="open-wd-btn" class="btn btn-pill b-del">- ወጪ</button>
+      <button type="button" id="open-tx-btn" class="btn btn-pill b-auto">📜 Transaction</button>
       <div class="bal-chip" id="bal-display">0.00 ብር</div>
+    </div>
+
+    <!-- Transaction History Panel (Deposit & Withdraw) -->
+    <div class="card cartela-section" id="tx-panel" style="display:none; margin-bottom:12px;">
+      <div class="row-line" style="justify-content:space-between;">
+        <strong>📜 የገቢ እና የወጪ Transaction</strong>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="refresh-tx-btn" class="btn btn-sm b-auto">🔄 አድስ</button>
+          <button type="button" id="close-tx-btn" class="btn btn-sm b-auto">✕</button>
+        </div>
+      </div>
+      <div id="tx-list">በመጫን ላይ...</div>
     </div>
 
     <!-- Admin Panel -->
@@ -526,6 +562,12 @@
     let speakerEnabled = true;
     let dwMode = "deposit";
 
+    function hideAllPanels() {
+      document.getElementById("tx-panel").style.display = "none";
+      document.getElementById("admin-panel").style.display = "none";
+      document.getElementById("dw-panel").style.display = "none";
+    }
+
     function syncCartelaLabels() {
       const formatted = `ካርቴላ #${String(cNum).padStart(2, "0")}`;
       const cTitle = document.getElementById("c-title");
@@ -601,6 +643,65 @@
       bal = rounded;
       document.getElementById("bal-display").textContent = `${bal.toFixed(2)} ብር`;
     }
+
+    /* Deposit & Withdraw Transaction History */
+    const txPanel = document.getElementById("tx-panel");
+    const txList = document.getElementById("tx-list");
+
+    async function loadTransactions() {
+      txList.innerHTML = "በመጫን ላይ...";
+      try {
+        const r = await fetch(`${FIREBASE_DB_URL}/transactions/${uid}.json`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const data = await r.json();
+        if (!data || typeof data !== "object") {
+          txList.innerHTML = "ምንም የገቢ ወይም የወጪ Transaction አልተመዘገበም።";
+          return;
+        }
+
+        const items = Object.values(data)
+          .filter(v => v && (v.category === "deposit" || v.category === "withdraw"))
+          .reverse();
+
+        if (!items.length) {
+          txList.innerHTML = "ምንም የገቢ ወይም የወጪ Transaction አልተመዘገበም።";
+          return;
+        }
+
+        txList.innerHTML = "";
+        items.slice(0, 20).forEach(tx => {
+          const isDep = tx.category === "deposit";
+          const amtNum = Number(tx.amount) || 0;
+          const sign = isDep ? "+" : "-";
+          const absAmt = Math.abs(amtNum).toFixed(2);
+          const div = document.createElement("div");
+          div.className = "tx-item";
+          div.innerHTML = `
+            <div class="tx-top">
+              <span>${isDep ? "➕ ገቢ (Deposit)" : "➖ ወጪ (Withdraw)"}</span>
+              <span class="${isDep ? "tx-plus" : "tx-minus"}">${sign}${absAmt} ብር</span>
+            </div>
+            <div class="tx-meta">
+              Status: <b>${tx.status || "-"}</b> | Ref/Info: <code>${tx.note || "-"}</code> ${tx.time ? "| " + tx.time : ""}
+            </div>
+          `;
+          txList.appendChild(div);
+        });
+      } catch (err) {
+        txList.innerHTML = `Transaction ማንበብ አልተቻለም: ${err.message}`;
+      }
+    }
+
+    document.getElementById("open-tx-btn").addEventListener("click", () => {
+      hideAllPanels();
+      txPanel.style.display = "block";
+      loadTransactions();
+    });
+
+    document.getElementById("refresh-tx-btn").addEventListener("click", loadTransactions);
+    document.getElementById("close-tx-btn").addEventListener("click", () => {
+      txPanel.style.display = "none";
+    });
 
     document.getElementById("btn-back").addEventListener("click", () => {
       if (window.history.length > 1) {
@@ -693,6 +794,18 @@
           }
           showFooter(`✅ ለ ${targetUid} ${amt.toFixed(2)} ብር ጸድቋል።`);
         } else {
+          await fetch(`${FIREBASE_DB_URL}/transactions/${targetUid}.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              category: "deposit",
+              type: "Deposit Rejected",
+              amount: amt,
+              note: item.proof || "Admin rejected",
+              status: "rejected",
+              time: new Date().toISOString().slice(0, 16).replace("T", " ")
+            })
+          });
           showFooter(`❌ የ ${targetUid} (${amt.toFixed(2)} ብር) የገቢ ጥያቄ ውድቅ ተደርጓል።`);
         }
 
@@ -703,6 +816,7 @@
         });
 
         await loadPendingDeposits();
+        if (txPanel.style.display === "block") loadTransactions();
       } catch (err) {
         showFooter(`ማጽደቅ አልተቻለም: ${err.message}`, true);
       }
@@ -713,7 +827,7 @@
         showFooter("የ Admin መግቢያ ፈቃድ አልተሳካም።", true);
         return;
       }
-      document.getElementById("dw-panel").style.display = "none";
+      hideAllPanels();
       adminPanel.style.display = "block";
       loadPendingDeposits();
     });
@@ -746,7 +860,7 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            category: "admin",
+            category: "deposit",
             type: "Admin Credit",
             amount: cleanAmt,
             note: "Admin panel credit",
@@ -775,7 +889,7 @@
     const submitDwBtn = document.getElementById("submit-dw-btn");
 
     document.getElementById("open-dep-btn").addEventListener("click", () => {
-      adminPanel.style.display = "none";
+      hideAllPanels();
       dwMode = "deposit";
       dwPanel.style.display = "block";
       dwTitle.textContent = "➕ ገንዘብ አስገባ (Deposit)";
@@ -788,7 +902,7 @@
     });
 
     document.getElementById("open-wd-btn").addEventListener("click", () => {
-      adminPanel.style.display = "none";
+      hideAllPanels();
       dwMode = "withdraw";
       dwPanel.style.display = "block";
       dwTitle.textContent = "➖ ገንዘብ አውጣ (Withdraw)";
@@ -889,6 +1003,7 @@
         document.getElementById("dw-amount").value = "";
         dwExtraInput.value = "";
         dwPanel.style.display = "none";
+        if (txPanel.style.display === "block") loadTransactions();
       } catch (err) {
         showFooter(`ማስተላለፍ አልተቻለም: ${err.message}`, true);
       }
