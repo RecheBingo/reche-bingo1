@@ -33,7 +33,7 @@
     .top-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
     .back-circle {
       width: 34px;
@@ -47,7 +47,7 @@
       cursor: pointer;
     }
     .page-title {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 800;
       color: #111827;
     }
@@ -88,7 +88,7 @@
       font-weight: 600;
     }
     .stat-num {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 800;
     }
     .c-green { color: #16a34a; }
@@ -326,12 +326,12 @@
     <!-- Top Header -->
     <div class="top-bar">
       <div class="top-left">
-        <button class="back-circle" onclick="history.back()">←</button>
+        <button type="button" class="back-circle" id="btn-back">←</button>
         <div class="page-title">Game in Progress</div>
       </div>
       <div class="top-right">
-        <button id="open-dep-btn" class="btn btn-sm b-start">+ ገቢ</button>
-        <button id="open-wd-btn" class="btn btn-sm b-del">- ወጪ</button>
+        <button type="button" id="open-dep-btn" class="btn btn-sm b-start">+ ገቢ</button>
+        <button type="button" id="open-wd-btn" class="btn btn-sm b-del">- ወጪ</button>
         <div class="bal-chip" id="bal-display">0.00 ብር</div>
       </div>
     </div>
@@ -340,7 +340,7 @@
     <div class="card cartela-section" id="dw-panel" style="display:none; margin-bottom:12px;">
       <div class="row-line" style="justify-content:space-between;">
         <strong id="dw-title">ገንዘብ ማስገቢያ (Deposit)</strong>
-        <button id="close-dw-btn" class="btn btn-sm b-auto">✕</button>
+        <button type="button" id="close-dw-btn" class="btn btn-sm b-auto">✕</button>
       </div>
 
       <div id="dep-info-box" style="font-size:12px;color:#374151;background:#f9fafb;padding:10px;border-radius:10px;border:1px solid #e5e7eb;margin-bottom:10px;line-height:1.6;">
@@ -356,12 +356,13 @@
         <label class="field-lbl">መጠን (ብር):
           <input type="number" id="dw-amount" class="num-in" min="1" step="any" placeholder="100" style="width:95px;" />
         </label>
-        <label class="field-lbl" id="dw-extra-label">ደረሰኝ / Ref:
+        <label class="field-lbl">
+          <span id="dw-extra-text">ደረሰኝ / Ref:</span>
           <input type="text" id="dw-extra" class="num-in" placeholder="TX12345..." style="width:140px;" />
         </label>
       </div>
 
-      <button id="submit-dw-btn" class="btn b-start">የገቢ ጥያቄ ላክ</button>
+      <button type="button" id="submit-dw-btn" class="btn b-start">የገቢ ጥያቄ ላክ</button>
     </div>
 
     <!-- Stats Row -->
@@ -432,18 +433,18 @@
       </div>
 
       <div class="row-line">
-        <button id="btn-start" class="btn b-start">ጀምር</button>
-        <button id="btn-del" class="btn b-del">ሰርዝ</button>
+        <button type="button" id="btn-start" class="btn b-start">ጀምር</button>
+        <button type="button" id="btn-del" class="btn b-del">ሰርዝ</button>
       </div>
 
       <div class="row-line">
-        <button id="btn-draw" class="btn b-draw" disabled>ቁጥር ጥራ</button>
-        <button id="btn-auto" class="btn b-auto" disabled>Auto: OFF</button>
-        <button id="btn-spk" class="btn b-spk">🔊 Speaker: ON</button>
+        <button type="button" id="btn-draw" class="btn b-draw" disabled>ቁጥር ጥራ</button>
+        <button type="button" id="btn-auto" class="btn b-auto" disabled>Auto: OFF</button>
+        <button type="button" id="btn-spk" class="btn b-spk">🔊 Speaker: ON</button>
       </div>
 
       <div class="row-line">
-        <button id="btn-bingo" class="btn b-bingo" disabled>BINGO!</button>
+        <button type="button" id="btn-bingo" class="btn b-bingo" disabled>BINGO!</button>
       </div>
 
       <div class="cartela-head" id="c-title">ካርቴላ #01</div>
@@ -454,15 +455,20 @@
 
   <script>
     const FIREBASE_DB_URL = "https://reche-bingo1-default-rtdb.firebaseio.com";
-    const tg = window.Telegram?.WebApp;
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
-      tg.ready();
-      tg.expand();
+      try {
+        tg.ready();
+        tg.expand();
+      } catch (e) {}
     }
 
-    const uid = tg?.initDataUnsafe?.user?.id
+    const urlParams = new URLSearchParams(window.location.search);
+    const queryUid = urlParams.get("uid");
+    const tgUserId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id
       ? String(tg.initDataUnsafe.user.id)
-      : "test_user_1001";
+      : "";
+    const uid = tgUserId || queryUid || "test_user_1001";
 
     let bal = 0;
     let bet = 10;
@@ -477,6 +483,7 @@
 
     function showFooter(text, isErr = false) {
       const el = document.getElementById("footer-msg");
+      if (!el) return;
       el.textContent = text;
       el.className = "msg-footer" + (isErr ? " err" : "");
     }
@@ -490,31 +497,41 @@
     }
 
     function speakNumber(n) {
-      if (!speakerEnabled || !("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(`${letterFor(n)} ${n}`);
-      u.rate = 0.95;
-      window.speechSynthesis.speak(u);
+      if (!speakerEnabled) return;
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(`${letterFor(n)} ${n}`);
+          u.rate = 0.95;
+          window.speechSynthesis.speak(u);
+        }
+      } catch (e) {}
     }
 
-    async function loadBal() {
+    async function loadBal(silent = false) {
       try {
         const r = await fetch(`${FIREBASE_DB_URL}/users/${uid}/balance.json`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const data = await r.json();
-        bal = typeof data === "number" ? data : 0;
-      } catch {
-        bal = 0;
+        const parsed = typeof data === "number" ? data : parseFloat(data);
+        bal = Number.isFinite(parsed) ? Math.round(parsed * 100) / 100 : 0;
+        document.getElementById("bal-display").textContent = `${bal.toFixed(2)} ብር`;
+      } catch (err) {
+        if (!silent) {
+          showFooter(`Firebase ሂሳብ ማንበብ አልተቻለም: ${err.message}`, true);
+        }
       }
-      document.getElementById("bal-display").textContent = `${bal.toFixed(2)} ብር`;
     }
 
     async function commitBal(nextBal, type, delta, note) {
       const rounded = Math.round(nextBal * 100) / 100;
-      await fetch(`${FIREBASE_DB_URL}/users/${uid}/balance.json`, {
+      const r = await fetch(`${FIREBASE_DB_URL}/users/${uid}/balance.json`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(rounded)
       });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+
       await fetch(`${FIREBASE_DB_URL}/transactions/${uid}.json`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -527,15 +544,25 @@
           time: new Date().toISOString().slice(0, 16).replace("T", " ")
         })
       });
+
       bal = rounded;
       document.getElementById("bal-display").textContent = `${bal.toFixed(2)} ብር`;
     }
+
+    /* Back button */
+    document.getElementById("btn-back").addEventListener("click", () => {
+      if (window.history.length > 1) {
+        window.history.back();
+      } else if (tg) {
+        tg.close();
+      }
+    });
 
     /* Deposit / Withdraw Controls */
     const dwPanel = document.getElementById("dw-panel");
     const dwTitle = document.getElementById("dw-title");
     const depInfoBox = document.getElementById("dep-info-box");
-    const dwExtraLabel = document.getElementById("dw-extra-label");
+    const dwExtraText = document.getElementById("dw-extra-text");
     const dwExtraInput = document.getElementById("dw-extra");
     const submitDwBtn = document.getElementById("submit-dw-btn");
 
@@ -544,18 +571,11 @@
       dwPanel.style.display = "block";
       dwTitle.textContent = "➕ ገንዘብ አስገባ (Deposit)";
       depInfoBox.style.display = "block";
-      dwExtraLabel.childNodes[0].textContent = " <div id="dep-info-box" style="font-size:12px;color:#374151;background:#f9fafb;padding:10px;border-radius:10px;border:1px solid #e5e7eb;margin-bottom:10px;line-height:1.6;">
-  <div>👤 <strong>ስም:</strong> Demeke Neguse Mebera</div>
-  <div>📱 <strong>Telebirr:</strong> <code>0931449126</code></div>
-  <div>🏦 <strong>CBE Birr:</strong> <code>0924559663</code></div>
-  <div style="font-size:11px;color:#6b7280;margin-top:4px;">
-    ገንዘቡን ካስገቡ በኋላ ከታች መጠኑን እና የደረሰኝ ቁጥሩን (Transaction ID) ያስገቡ።
-  </div>
-</div>
-";
+      dwExtraText.textContent = "ደረሰኝ / Ref:";
       dwExtraInput.placeholder = "TX12345...";
       submitDwBtn.className = "btn b-start";
       submitDwBtn.textContent = "የገቢ ጥያቄ ላክ";
+      dwPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
 
     document.getElementById("open-wd-btn").addEventListener("click", () => {
@@ -563,10 +583,11 @@
       dwPanel.style.display = "block";
       dwTitle.textContent = "➖ ገንዘብ አውጣ (Withdraw)";
       depInfoBox.style.display = "none";
-      dwExtraLabel.childNodes[0].textContent = "ስልክ / ባንክ: ";
+      dwExtraText.textContent = "ስልክ / ባንክ:";
       dwExtraInput.placeholder = "Telebirr 0931...";
       submitDwBtn.className = "btn b-del";
       submitDwBtn.textContent = "የወጪ ጥያቄ ላክ";
+      dwPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
 
     document.getElementById("close-dw-btn").addEventListener("click", () => {
@@ -574,82 +595,93 @@
     });
 
     submitDwBtn.addEventListener("click", async () => {
-      await loadBal();
-      const amt = parseFloat(document.getElementById("dw-amount").value);
-      const extra = dwExtraInput.value.trim();
+      try {
+        await loadBal(true);
+        const amt = parseFloat(document.getElementById("dw-amount").value);
+        const extra = dwExtraInput.value.trim();
 
-      if (!amt || amt <= 0) {
-        showFooter("እባክዎ ትክክለኛ የብር መጠን ያስገቡ።", true);
-        return;
-      }
-      if (!extra) {
-        showFooter(
-          dwMode === "deposit"
-            ? "እባክዎ የደረሰኝ ቁጥር ያስገቡ።"
-            : "እባክዎ የሚላክበትን ስልክ ወይም ባንክ ያስገቡ።",
-          true
-        );
-        return;
-      }
-
-      const nowStr = new Date().toISOString().slice(0, 16).replace("T", " ");
-
-      if (dwMode === "deposit") {
-        await fetch(`${FIREBASE_DB_URL}/transactions/${uid}.json`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            category: "deposit",
-            type: "Deposit",
-            amount: Math.round(amt * 100) / 100,
-            note: extra,
-            status: "pending",
-            time: nowStr
-          })
-        });
-        await fetch(`${FIREBASE_DB_URL}/pending_deposits.json`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            user_id: uid,
-            amount: Math.round(amt * 100) / 100,
-            proof: extra,
-            status: "pending",
-            time: nowStr
-          })
-        });
-        showFooter(`⏳ የ ${amt.toFixed(2)} ብር የገቢ ጥያቄ ተልኳል።`);
-      } else {
-        if (amt > bal) {
-          showFooter(`በቂ ቀሪ ሂሳብ የለዎትም (${bal.toFixed(2)} ብር)።`, true);
+        if (!Number.isFinite(amt) || amt <= 0) {
+          showFooter("እባክዎ ትክክለኛ የብር መጠን ያስገቡ።", true);
           return;
         }
-        const nextBal = Math.round((bal - amt) * 100) / 100;
-        await fetch(`${FIREBASE_DB_URL}/users/${uid}/balance.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(nextBal)
-        });
-        await fetch(`${FIREBASE_DB_URL}/transactions/${uid}.json`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            category: "withdraw",
-            type: "Withdraw",
-            amount: -Math.round(amt * 100) / 100,
-            note: extra,
-            status: "pending",
-            time: nowStr
-          })
-        });
-        bal = nextBal;
-        document.getElementById("bal-display").textContent = `${bal.toFixed(2)} ብር`;
-        showFooter(`✅ የ ${amt.toFixed(2)} ብር የወጪ ጥያቄ ተልኳል።`);
-      }
+        if (!extra) {
+          showFooter(
+            dwMode === "deposit"
+              ? "እባክዎ የደረሰኝ ቁጥር ያስገቡ።"
+              : "እባክዎ የሚላክበትን ስልክ ወይም ባንክ ያስገቡ።",
+            true
+          );
+          return;
+        }
 
-      document.getElementById("dw-amount").value = "";
-      dwExtraInput.value = "";
-      dwPanel.style.display = "none";
+        const nowStr = new Date().toISOString().slice(0, 16).replace("T", " ");
+        const cleanAmt = Math.round(amt * 100) / 100;
+
+        if (dwMode === "deposit") {
+          const r1 = await fetch(`${FIREBASE_DB_URL}/transactions/${uid}.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              category: "deposit",
+              type: "Deposit",
+              amount: cleanAmt,
+              note: extra,
+              status: "pending",
+              time: nowStr
+            })
+          });
+          if (!r1.ok) throw new Error(`HTTP ${r1.status}`);
+
+          await fetch(`${FIREBASE_DB_URL}/pending_deposits.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              user_id: uid,
+              amount: cleanAmt,
+              proof: extra,
+              status: "pending",
+              time: nowStr
+            })
+          });
+
+          showFooter(`⏳ የ ${cleanAmt.toFixed(2)} ብር የገቢ ጥያቄ ተልኳል።`);
+        } else {
+          if (cleanAmt > bal) {
+            showFooter(`በቂ ቀሪ ሂሳብ የለዎትም (${bal.toFixed(2)} ብር)።`, true);
+            return;
+          }
+          const nextBal = Math.round((bal - cleanAmt) * 100) / 100;
+          const r2 = await fetch(`${FIREBASE_DB_URL}/users/${uid}/balance.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(nextBal)
+          });
+          if (!r2.ok) throw new Error(`HTTP ${r2.status}`);
+
+          await fetch(`${FIREBASE_DB_URL}/transactions/${uid}.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              category: "withdraw",
+              type: "Withdraw",
+              amount: -cleanAmt,
+              note: extra,
+              status: "pending",
+              time: nowStr
+            })
+          });
+
+          bal = nextBal;
+          document.getElementById("bal-display").textContent = `${bal.toFixed(2)} ብር`;
+          showFooter(`✅ የ ${cleanAmt.toFixed(2)} ብር የወጪ ጥያቄ ተልኳል።`);
+        }
+
+        document.getElementById("dw-amount").value = "";
+        dwExtraInput.value = "";
+        dwPanel.style.display = "none";
+      } catch (err) {
+        showFooter(`ማስተላለፍ አልተቻለም: ${err.message}`, true);
+      }
     });
 
     /* Master 1-75 Board */
@@ -796,59 +828,67 @@
     });
 
     document.getElementById("btn-start").addEventListener("click", async () => {
-      await loadBal();
-      bet = parseFloat(document.getElementById("bet-sel").value) || 10;
-      let v = parseInt(document.getElementById("c-input").value, 10) || 1;
-      cNum = Math.max(1, Math.min(500, v));
+      try {
+        await loadBal(true);
+        bet = parseFloat(document.getElementById("bet-sel").value) || 10;
+        let v = parseInt(document.getElementById("c-input").value, 10) || 1;
+        cNum = Math.max(1, Math.min(500, v));
 
-      if (bal < bet) {
-        showFooter(`በቂ ሂሳብ የለዎትም (${bal.toFixed(2)} ብር)::`, true);
-        return;
+        if (bal < bet) {
+          showFooter(`በቂ ሂሳብ የለዎትም (${bal.toFixed(2)} ብር)::`, true);
+          return;
+        }
+
+        stopAuto();
+        called = [];
+        marked = new Set([12]);
+        cGrid = makeCartela(cNum);
+        live = true;
+
+        await commitBal(bal - bet, "Game Stake", -bet, `Cartela #${cNum}`);
+
+        document.getElementById("s-players").textContent = "1";
+        document.getElementById("s-bet").textContent = String(bet);
+        document.getElementById("s-derash").textContent = String(bet * 2);
+        document.getElementById("wait-msg").textContent = "Game is live! Draw numbers or call BINGO.";
+        document.getElementById("btn-draw").disabled = false;
+        document.getElementById("btn-auto").disabled = false;
+        document.getElementById("btn-bingo").disabled = false;
+        showFooter(`ካርቴላ #${cNum} ገብቷል (-${bet} ብር)::`);
+
+        drawMaster();
+        drawCallArea();
+        drawCartela();
+      } catch (err) {
+        showFooter(`መጀመር አልተቻለም: ${err.message}`, true);
       }
-
-      stopAuto();
-      called = [];
-      marked = new Set([12]);
-      cGrid = makeCartela(cNum);
-      live = true;
-
-      await commitBal(bal - bet, "Game Stake", -bet, `Cartela #${cNum}`);
-
-      document.getElementById("s-players").textContent = "1";
-      document.getElementById("s-bet").textContent = String(bet);
-      document.getElementById("s-derash").textContent = String(bet * 2);
-      document.getElementById("wait-msg").textContent = "Game is live! Draw numbers or call BINGO.";
-      document.getElementById("btn-draw").disabled = false;
-      document.getElementById("btn-auto").disabled = false;
-      document.getElementById("btn-bingo").disabled = false;
-      showFooter(`ካርቴላ #${cNum} ገብቷል (-${bet} ብር)::`);
-
-      drawMaster();
-      drawCallArea();
-      drawCartela();
     });
 
     document.getElementById("btn-del").addEventListener("click", async () => {
-      stopAuto();
-      if (live && bet > 0) {
-        await commitBal(bal + bet, "Card Refund", bet, `Deleted Cartela #${cNum}`);
+      try {
+        stopAuto();
+        if (live && bet > 0) {
+          await commitBal(bal + bet, "Card Refund", bet, `Deleted Cartela #${cNum}`);
+        }
+        live = false;
+        called = [];
+        marked = new Set([12]);
+        cNum = 1;
+        document.getElementById("c-input").value = 1;
+        cGrid = makeCartela(cNum);
+        document.getElementById("s-players").textContent = "0";
+        document.getElementById("s-call").textContent = "0";
+        document.getElementById("wait-msg").textContent = "Please wait for this game to be completed.";
+        document.getElementById("btn-draw").disabled = true;
+        document.getElementById("btn-auto").disabled = true;
+        document.getElementById("btn-bingo").disabled = true;
+        showFooter("ካርቴላው ተሰርዟል።");
+        drawMaster();
+        drawCallArea();
+        drawCartela();
+      } catch (err) {
+        showFooter(`መሰረዝ አልተቻለም: ${err.message}`, true);
       }
-      live = false;
-      called = [];
-      marked = new Set([12]);
-      cNum = 1;
-      document.getElementById("c-input").value = 1;
-      cGrid = makeCartela(cNum);
-      document.getElementById("s-players").textContent = "0";
-      document.getElementById("s-call").textContent = "0";
-      document.getElementById("wait-msg").textContent = "Please wait for this game to be completed.";
-      document.getElementById("btn-draw").disabled = true;
-      document.getElementById("btn-auto").disabled = true;
-      document.getElementById("btn-bingo").disabled = true;
-      showFooter("ካርቴላው ተሰርዟል።");
-      drawMaster();
-      drawCallArea();
-      drawCartela();
     });
 
     document.getElementById("btn-draw").addEventListener("click", pickNext);
@@ -869,25 +909,29 @@
       speakerEnabled = !speakerEnabled;
       document.getElementById("btn-spk").textContent = speakerEnabled ? "🔊 Speaker: ON" : "🔇 Speaker: OFF";
       if (!speakerEnabled && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
+        try { window.speechSynthesis.cancel(); } catch (e) {}
       }
     });
 
     document.getElementById("btn-bingo").addEventListener("click", async () => {
-      if (!live) return;
-      if (!checkWin()) {
-        showFooter("ገና BINGO አልተሟላም!", true);
-        return;
+      try {
+        if (!live) return;
+        if (!checkWin()) {
+          showFooter("ገና BINGO አልተሟላም!", true);
+          return;
+        }
+        live = false;
+        stopAuto();
+        const win = bet * 2;
+        await commitBal(bal + win, "Game Win", win, `BINGO Cartela #${cNum}`);
+        document.getElementById("btn-draw").disabled = true;
+        document.getElementById("btn-auto").disabled = true;
+        document.getElementById("btn-bingo").disabled = true;
+        document.getElementById("wait-msg").textContent = `Winner! +${win.toFixed(2)} ብር`;
+        showFooter(`🎉 BINGO! ${win.toFixed(2)} ብር አሸንፈዋል!`);
+      } catch (err) {
+        showFooter(`ሽልማት መመዝገብ አልተቻለም: ${err.message}`, true);
       }
-      live = false;
-      stopAuto();
-      const win = bet * 2;
-      await commitBal(bal + win, "Game Win", win, `BINGO Cartela #${cNum}`);
-      document.getElementById("btn-draw").disabled = true;
-      document.getElementById("btn-auto").disabled = true;
-      document.getElementById("btn-bingo").disabled = true;
-      document.getElementById("wait-msg").textContent = `Winner! +${win.toFixed(2)} ብር`;
-      showFooter(`🎉 BINGO! ${win.toFixed(2)} ብር አሸንፈዋል!`);
     });
 
     // Init
@@ -895,7 +939,8 @@
     drawCallArea();
     cGrid = makeCartela(cNum);
     drawCartela();
-    loadBal();
+    loadBal(false);
+    setInterval(() => loadBal(true), 5000);
   </script>
 </body>
 </html>
