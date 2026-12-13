@@ -593,7 +593,7 @@
     function isAuthorizedAdmin() {
       if (tgUserId && ADMIN_UIDS.includes(tgUserId)) return true;
       if (urlParams.get("admin") === "1") return true;
-      const entered = prompt("Admin PIN ያስገቡ:");
+      const entered = prompt("093507:");
       return entered === ADMIN_PIN;
     }
 
