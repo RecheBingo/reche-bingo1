@@ -210,13 +210,27 @@
 
     .status-card {
       text-align: center;
-      padding: 24px 12px;
-      color: #6b7280;
+      padding: 16px 12px;
+      color: #111827;
       font-size: 13px;
     }
-    .trophy {
-      font-size: 28px;
+    .right-cartela-tag {
+      display: inline-block;
+      background: #f3e8ff;
+      color: #6b21a8;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 6px 12px;
+      border-radius: 999px;
       margin-bottom: 8px;
+    }
+    .trophy {
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+    .wait-sub {
+      color: #6b7280;
+      font-size: 12px;
     }
 
     /* Cartela & Controls Card */
@@ -426,7 +440,7 @@
           <div class="b-pill p-g">G</div>
           <div class="b-pill p-o">O</div>
         </div>
-        <div class="master-board" id="master-board" style="display:none;"></div>
+        <div class="master-board" id="master-board"></div>
       </div>
 
       <div class="right-stack">
@@ -438,8 +452,9 @@
         </div>
 
         <div class="card status-card">
+          <div class="right-cartela-tag" id="right-cartela-tag">ካርቴላ #01</div>
           <div class="trophy">🏆</div>
-          <div id="wait-msg">Please wait for this game to be completed.</div>
+          <div class="wait-sub" id="wait-msg">Please wait for this game to be completed.</div>
         </div>
       </div>
     </div>
@@ -474,16 +489,16 @@
         <button type="button" id="btn-bingo" class="btn b-bingo" disabled>BINGO!</button>
       </div>
 
-      <div class="cartela-head" id="c-title" style="display:none;">ካርቴላ #01</div>
-      <div class="cartela-board" id="c-board" style="display:none;"></div>
+      <div class="cartela-head" id="c-title">ካርቴላ #01</div>
+      <div class="cartela-board" id="c-board"></div>
       <div class="msg-footer" id="footer-msg"></div>
     </div>
   </div>
 
   <script>
     const FIREBASE_DB_URL = "https://reche-bingo1-default-rtdb.firebaseio.com";
-    const ADMIN_UIDS = ["7253155766"];
-    const ADMIN_PIN = "093507";
+    const ADMIN_UIDS = ["YOUR_TELEGRAM_ID"];
+    const ADMIN_PIN = "2026";
 
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
@@ -510,6 +525,14 @@
     let autoTimer = null;
     let speakerEnabled = true;
     let dwMode = "deposit";
+
+    function syncCartelaLabels() {
+      const formatted = `ካርቴላ #${String(cNum).padStart(2, "0")}`;
+      const cTitle = document.getElementById("c-title");
+      const rightTag = document.getElementById("right-cartela-tag");
+      if (cTitle) cTitle.textContent = formatted;
+      if (rightTag) rightTag.textContent = formatted;
+    }
 
     function showFooter(text, isErr = false) {
       const el = document.getElementById("footer-msg");
@@ -936,12 +959,10 @@
     }
 
     function drawCartela() {
-      const head = document.getElementById("c-title");
       const board = document.getElementById("c-board");
-      head.style.display = "block";
+      syncCartelaLabels();
       board.style.display = "grid";
       board.innerHTML = "";
-      head.textContent = `ካርቴላ #${String(cNum).padStart(2, "0")}`;
 
       cGrid.forEach((val, idx) => {
         const tile = document.createElement("div");
@@ -1073,11 +1094,10 @@
         document.getElementById("btn-draw").disabled = true;
         document.getElementById("btn-auto").disabled = true;
         document.getElementById("btn-bingo").disabled = true;
-        document.getElementById("master-board").style.display = "none";
-        document.getElementById("c-title").style.display = "none";
-        document.getElementById("c-board").style.display = "none";
         showFooter("ካርቴላው ተሰርዟል።");
+        drawMaster();
         drawCallArea();
+        drawCartela();
       } catch (err) {
         showFooter(`መሰረዝ አልተቻለም: ${err.message}`, true);
       }
@@ -1127,7 +1147,11 @@
     });
 
     // Init
+    syncCartelaLabels();
+    drawMaster();
     drawCallArea();
+    cGrid = makeCartela(cNum);
+    drawCartela();
     loadBal(false);
     setInterval(() => loadBal(true), 5000);
   </script>
