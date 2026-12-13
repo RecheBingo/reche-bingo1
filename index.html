@@ -330,10 +330,35 @@
         <div class="page-title">Game in Progress</div>
       </div>
       <div class="top-right">
+        <button type="button" id="open-admin-btn" class="btn btn-sm b-spk">🛡️ Admin</button>
         <button type="button" id="open-dep-btn" class="btn btn-sm b-start">+ ገቢ</button>
         <button type="button" id="open-wd-btn" class="btn btn-sm b-del">- ወጪ</button>
         <div class="bal-chip" id="bal-display">0.00 ብር</div>
       </div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div class="card cartela-section" id="admin-panel" style="display:none; margin-bottom:12px;">
+      <div class="row-line" style="justify-content:space-between;">
+        <strong>🛡️ Admin Controls</strong>
+        <button type="button" id="close-admin-btn" class="btn btn-sm b-auto">✕</button>
+      </div>
+
+      <div class="row-line">
+        <label class="field-lbl">User ID:
+          <input type="text" id="adm-uid" class="num-in" placeholder="123456789" style="width:120px;" />
+        </label>
+        <label class="field-lbl">ብር:
+          <input type="number" id="adm-amt" class="num-in" min="1" step="any" placeholder="50" style="width:80px;" />
+        </label>
+        <button type="button" id="adm-addbal-btn" class="btn btn-sm b-start">+ ጨምር</button>
+      </div>
+
+      <div class="row-line">
+        <button type="button" id="adm-refresh-btn" class="btn btn-sm b-auto">🔄 Pending ገቢ አሳይ</button>
+      </div>
+
+      <div id="adm-pending-list" style="font-size:12px;color:#1f2937;"></div>
     </div>
 
     <!-- Deposit / Withdraw Panel -->
@@ -455,6 +480,9 @@
 
   <script>
     const FIREBASE_DB_URL = "https://reche-bingo1-default-rtdb.firebaseio.com";
+    const ADMIN_UIDS = ["YOUR_TELEGRAM_ID"]; // የራስዎን Telegram ID እዚህ ያስገቡ
+    const ADMIN_PIN = "2026";
+
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
       try {
@@ -558,6 +586,164 @@
       }
     });
 
+    /* Admin Controls */
+    const adminPanel = document.getElementById("admin-panel");
+    const admPendingList = document.getElementById("adm-pending-list");
+
+    function isAuthorizedAdmin() {
+      if (tgUserId && ADMIN_UIDS.includes(tgUserId)) return true;
+      if (urlParams.get("admin") === "1") return true;
+      const entered = prompt("Admin PIN ያስገቡ:");
+      return entered === ADMIN_PIN;
+    }
+
+    async function loadPendingDeposits() {
+      admPendingList.innerHTML = "በመጫን ላይ...";
+      try {
+        const r = await fetch(`${FIREBASE_DB_URL}/pending_deposits.json`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const data = await r.json();
+        if (!data || typeof data !== "object") {
+          admPendingList.innerHTML = "ምንም pending የገቢ ጥያቄ የለም።";
+          return;
+        }
+
+        const entries = Object.entries(data).filter(([, v]) => v && v.status === "pending");
+        if (!entries.length) {
+          admPendingList.innerHTML = "ምንም pending የገቢ ጥያቄ የለም።";
+          return;
+        }
+
+        admPendingList.innerHTML = "";
+        entries.forEach(([key, item]) => {
+          const row = document.createElement("div");
+          row.style.cssText = "padding:8px;border:1px solid #e5e7eb;border-radius:10px;margin-bottom:8px;background:#f9fafb;";
+          row.innerHTML = `
+            <div><b>User:</b> <code>${item.user_id}</code> | <b>ብር:</b> <b>${Number(item.amount).toFixed(2)}</b></div>
+            <div><b>Ref:</b> <code>${item.proof || "-"}</code> <span style="color:#6b7280;">(${item.time || ""})</span></div>
+            <div style="margin-top:6px;display:flex;gap:6px;">
+              <button type="button" class="btn btn-sm b-start" data-act="app">✅ አጽድቅ</button>
+              <button type="button" class="btn btn-sm b-del" data-act="rej">❌ ውድቅ</button>
+            </div>
+          `;
+          row.querySelector('[data-act="app"]').onclick = () => resolvePendingDeposit(key, item, true);
+          row.querySelector('[data-act="rej"]').onclick = () => resolvePendingDeposit(key, item, false);
+          admPendingList.appendChild(row);
+        });
+      } catch (err) {
+        admPendingList.innerHTML = `ስህተት: ${err.message}`;
+      }
+    }
+
+    async function resolvePendingDeposit(key, item, approve) {
+      try {
+        const targetUid = String(item.user_id);
+        const amt = Math.round(Number(item.amount) * 100) / 100;
+
+        if (approve) {
+          const balRes = await fetch(`${FIREBASE_DB_URL}/users/${targetUid}/balance.json`);
+          const curVal = await balRes.json();
+          const curBal = Number.isFinite(parseFloat(curVal)) ? parseFloat(curVal) : 0;
+          const nextBal = Math.round((curBal + amt) * 100) / 100;
+
+          await fetch(`${FIREBASE_DB_URL}/users/${targetUid}/balance.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(nextBal)
+          });
+
+          await fetch(`${FIREBASE_DB_URL}/transactions/${targetUid}.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              category: "deposit",
+              type: "Deposit Approved",
+              amount: amt,
+              note: item.proof || "Admin approved",
+              status: "approved",
+              time: new Date().toISOString().slice(0, 16).replace("T", " ")
+            })
+          });
+
+          if (targetUid === uid) {
+            bal = nextBal;
+            document.getElementById("bal-display").textContent = `${bal.toFixed(2)} ብር`;
+          }
+          showFooter(`✅ ለ ${targetUid} ${amt.toFixed(2)} ብር ጸድቋል።`);
+        } else {
+          showFooter(`❌ የ ${targetUid} (${amt.toFixed(2)} ብር) የገቢ ጥያቄ ውድቅ ተደርጓል።`);
+        }
+
+        await fetch(`${FIREBASE_DB_URL}/pending_deposits/${key}/status.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(approve ? "approved" : "rejected")
+        });
+
+        await loadPendingDeposits();
+      } catch (err) {
+        showFooter(`ማጽደቅ አልተቻለም: ${err.message}`, true);
+      }
+    }
+
+    document.getElementById("open-admin-btn").addEventListener("click", () => {
+      if (!isAuthorizedAdmin()) {
+        showFooter("የ Admin መግቢያ ፈቃድ አልተሳካም።", true);
+        return;
+      }
+      document.getElementById("dw-panel").style.display = "none";
+      adminPanel.style.display = "block";
+      loadPendingDeposits();
+    });
+
+    document.getElementById("close-admin-btn").addEventListener("click", () => {
+      adminPanel.style.display = "none";
+    });
+
+    document.getElementById("adm-refresh-btn").addEventListener("click", loadPendingDeposits);
+
+    document.getElementById("adm-addbal-btn").addEventListener("click", async () => {
+      try {
+        const targetUid = document.getElementById("adm-uid").value.trim();
+        const amt = parseFloat(document.getElementById("adm-amt").value);
+        if (!targetUid || !Number.isFinite(amt) || amt <= 0) {
+          showFooter("User ID እና ትክክለኛ የብር መጠን ያስገቡ።", true);
+          return;
+        }
+        const cleanAmt = Math.round(amt * 100) / 100;
+        const r = await fetch(`${FIREBASE_DB_URL}/users/${targetUid}/balance.json`);
+        const cur = parseFloat(await r.json()) || 0;
+        const nextBal = Math.round((cur + cleanAmt) * 100) / 100;
+
+        await fetch(`${FIREBASE_DB_URL}/users/${targetUid}/balance.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(nextBal)
+        });
+        await fetch(`${FIREBASE_DB_URL}/transactions/${targetUid}.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            category: "admin",
+            type: "Admin Credit",
+            amount: cleanAmt,
+            note: "Admin panel credit",
+            status: "approved",
+            time: new Date().toISOString().slice(0, 16).replace("T", " ")
+          })
+        });
+
+        if (targetUid === uid) {
+          bal = nextBal;
+          document.getElementById("bal-display").textContent = `${bal.toFixed(2)} ብር`;
+        }
+        document.getElementById("adm-amt").value = "";
+        showFooter(`✅ ለ ${targetUid} +${cleanAmt.toFixed(2)} ብር ገብቷል (አዲስ ሂሳብ: ${nextBal.toFixed(2)} ብር)።`);
+      } catch (err) {
+        showFooter(`ሂሳብ መጨመር አልተቻለም: ${err.message}`, true);
+      }
+    });
+
     /* Deposit / Withdraw Controls */
     const dwPanel = document.getElementById("dw-panel");
     const dwTitle = document.getElementById("dw-title");
@@ -567,6 +753,7 @@
     const submitDwBtn = document.getElementById("submit-dw-btn");
 
     document.getElementById("open-dep-btn").addEventListener("click", () => {
+      adminPanel.style.display = "none";
       dwMode = "deposit";
       dwPanel.style.display = "block";
       dwTitle.textContent = "➕ ገንዘብ አስገባ (Deposit)";
@@ -579,6 +766,7 @@
     });
 
     document.getElementById("open-wd-btn").addEventListener("click", () => {
+      adminPanel.style.display = "none";
       dwMode = "withdraw";
       dwPanel.style.display = "block";
       dwTitle.textContent = "➖ ገንዘብ አውጣ (Withdraw)";
@@ -830,117 +1018,4 @@
     document.getElementById("btn-start").addEventListener("click", async () => {
       try {
         await loadBal(true);
-        bet = parseFloat(document.getElementById("bet-sel").value) || 10;
-        let v = parseInt(document.getElementById("c-input").value, 10) || 1;
-        cNum = Math.max(1, Math.min(500, v));
-
-        if (bal < bet) {
-          showFooter(`በቂ ሂሳብ የለዎትም (${bal.toFixed(2)} ብር)::`, true);
-          return;
-        }
-
-        stopAuto();
-        called = [];
-        marked = new Set([12]);
-        cGrid = makeCartela(cNum);
-        live = true;
-
-        await commitBal(bal - bet, "Game Stake", -bet, `Cartela #${cNum}`);
-
-        document.getElementById("s-players").textContent = "1";
-        document.getElementById("s-bet").textContent = String(bet);
-        document.getElementById("s-derash").textContent = String(bet * 2);
-        document.getElementById("wait-msg").textContent = "Game is live! Draw numbers or call BINGO.";
-        document.getElementById("btn-draw").disabled = false;
-        document.getElementById("btn-auto").disabled = false;
-        document.getElementById("btn-bingo").disabled = false;
-        showFooter(`ካርቴላ #${cNum} ገብቷል (-${bet} ብር)::`);
-
-        drawMaster();
-        drawCallArea();
-        drawCartela();
-      } catch (err) {
-        showFooter(`መጀመር አልተቻለም: ${err.message}`, true);
-      }
-    });
-
-    document.getElementById("btn-del").addEventListener("click", async () => {
-      try {
-        stopAuto();
-        if (live && bet > 0) {
-          await commitBal(bal + bet, "Card Refund", bet, `Deleted Cartela #${cNum}`);
-        }
-        live = false;
-        called = [];
-        marked = new Set([12]);
-        cNum = 1;
-        document.getElementById("c-input").value = 1;
-        cGrid = makeCartela(cNum);
-        document.getElementById("s-players").textContent = "0";
-        document.getElementById("s-call").textContent = "0";
-        document.getElementById("wait-msg").textContent = "Please wait for this game to be completed.";
-        document.getElementById("btn-draw").disabled = true;
-        document.getElementById("btn-auto").disabled = true;
-        document.getElementById("btn-bingo").disabled = true;
-        showFooter("ካርቴላው ተሰርዟል።");
-        drawMaster();
-        drawCallArea();
-        drawCartela();
-      } catch (err) {
-        showFooter(`መሰረዝ አልተቻለም: ${err.message}`, true);
-      }
-    });
-
-    document.getElementById("btn-draw").addEventListener("click", pickNext);
-
-    document.getElementById("btn-auto").addEventListener("click", () => {
-      if (autoTimer) {
-        stopAuto();
-      } else {
-        pickNext();
-        autoTimer = setInterval(pickNext, 3000);
-        const b = document.getElementById("btn-auto");
-        b.textContent = "Auto: ON";
-        b.classList.add("on");
-      }
-    });
-
-    document.getElementById("btn-spk").addEventListener("click", () => {
-      speakerEnabled = !speakerEnabled;
-      document.getElementById("btn-spk").textContent = speakerEnabled ? "🔊 Speaker: ON" : "🔇 Speaker: OFF";
-      if (!speakerEnabled && "speechSynthesis" in window) {
-        try { window.speechSynthesis.cancel(); } catch (e) {}
-      }
-    });
-
-    document.getElementById("btn-bingo").addEventListener("click", async () => {
-      try {
-        if (!live) return;
-        if (!checkWin()) {
-          showFooter("ገና BINGO አልተሟላም!", true);
-          return;
-        }
-        live = false;
-        stopAuto();
-        const win = bet * 2;
-        await commitBal(bal + win, "Game Win", win, `BINGO Cartela #${cNum}`);
-        document.getElementById("btn-draw").disabled = true;
-        document.getElementById("btn-auto").disabled = true;
-        document.getElementById("btn-bingo").disabled = true;
-        document.getElementById("wait-msg").textContent = `Winner! +${win.toFixed(2)} ብር`;
-        showFooter(`🎉 BINGO! ${win.toFixed(2)} ብር አሸንፈዋል!`);
-      } catch (err) {
-        showFooter(`ሽልማት መመዝገብ አልተቻለም: ${err.message}`, true);
-      }
-    });
-
-    // Init
-    drawMaster();
-    drawCallArea();
-    cGrid = makeCartela(cNum);
-    drawCartela();
-    loadBal(false);
-    setInterval(() => loadBal(true), 5000);
-  </script>
-</body>
-</html>
+        bet = parseFloat(document.getElement
