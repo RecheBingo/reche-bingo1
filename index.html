@@ -22,6 +22,7 @@
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
       --success: #16a34a;
+      --danger: #dc2626;
       --marked: #eab308;
     }
 
@@ -42,7 +43,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .header h2 {
@@ -63,6 +64,112 @@
     .timer-badge.urgent {
       border-color: #ef4444;
       color: #fca5a5;
+    }
+
+    /* Wallet / Balance & Actions */
+    .wallet-card {
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .wallet-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .balance-amount {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #4ade80;
+    }
+
+    .wallet-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-sm {
+      padding: 9px 10px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      color: #ffffff;
+    }
+
+    .btn-deposit { background: var(--success); }
+    .btn-withdraw { background: var(--danger); }
+    .btn-tx { background: var(--surface-2); }
+
+    .panel-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--surface-2);
+      display: none;
+    }
+
+    .form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--surface-2);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .tx-item {
+      background: #0f172a;
+      border: 1px solid var(--surface-2);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tx-status {
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
     }
 
     .info-box {
@@ -104,24 +211,14 @@
       background: var(--primary);
       color: #ffffff;
       cursor: pointer;
-      transition: transform 0.1s ease, background 0.15s ease;
     }
 
-    .cartela-btn:hover {
-      background: var(--primary-hover);
-    }
-
-    .cartela-btn:active {
-      transform: scale(0.96);
-    }
-
-    /* Selected cartela disappears completely from the screen */
     .cartela-btn.taken-hidden {
       display: none;
     }
 
     .status-msg {
-      margin-top: 14px;
+      margin-top: 12px;
       font-size: 0.9rem;
       color: var(--muted);
       min-height: 20px;
@@ -159,6 +256,24 @@
       font-weight: 800;
       color: #facc15;
       margin-bottom: 10px;
+    }
+
+    .caller-controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-call {
+      padding: 7px 11px;
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
     }
 
     .called-numbers-list {
@@ -222,7 +337,6 @@
       font-size: 0.98rem;
       cursor: pointer;
       user-select: none;
-      transition: background 0.15s ease, color 0.15s ease;
     }
 
     .bingo-cell.marked {
@@ -250,18 +364,14 @@
       cursor: pointer;
     }
 
-    .bingo-claim-btn:active {
-      transform: scale(0.98);
-    }
-
     .bingo-claim-btn:disabled {
       opacity: 0.6;
       cursor: not-allowed;
     }
 
     .game-note {
-      margin-top: 12px;
-      font-size: 0.9rem;
+      margin-top: 10px;
+      font-size: 0.88rem;
       color: var(--muted);
     }
   </style>
@@ -270,6 +380,53 @@
   <div class="header">
     <h2>Reche Bingo</h2>
     <div id="timer-box" class="timer-badge">Time Left: <span id="timer-display">20</span>s</div>
+  </div>
+
+  <!-- Balance, Deposit, Withdrawal & Transactions -->
+  <div class="wallet-card">
+    <div class="wallet-top">
+      <span>Balance:</span>
+      <span id="user-balance-display" class="balance-amount">0.00 Birr</span>
+    </div>
+    <div class="wallet-btns">
+      <button type="button" id="toggle-deposit-btn" class="btn-sm btn-deposit">Deposit</button>
+      <button type="button" id="toggle-withdraw-btn" class="btn-sm btn-withdraw">Withdraw</button>
+      <button type="button" id="toggle-tx-btn" class="btn-sm btn-tx">Transactions</button>
+    </div>
+
+    <!-- Deposit Form -->
+    <div id="deposit-panel" class="panel-box">
+      <div class="form-row">
+        <input type="number" id="dep-amount" placeholder="Amount (Birr)" min="1" step="any" />
+        <select id="dep-method">
+          <option value="Telebirr">Telebirr</option>
+          <option value="CBE Birr">CBE Birr</option>
+        </select>
+        <input type="text" id="dep-ref" placeholder="Transaction Reference / SMS Code" />
+      </div>
+      <button type="button" id="submit-deposit-btn" class="btn-submit">Submit Deposit</button>
+      <div id="wallet-feedback" class="game-note"></div>
+    </div>
+
+    <!-- Withdraw Form -->
+    <div id="withdraw-panel" class="panel-box">
+      <div class="form-row">
+        <input type="number" id="wd-amount" placeholder="Amount (Birr)" min="1" step="any" />
+        <select id="wd-method">
+          <option value="Telebirr">Telebirr</option>
+          <option value="CBE Birr">CBE Birr</option>
+        </select>
+        <input type="text" id="wd-account" placeholder="Phone / Account Number" />
+      </div>
+      <button type="button" id="submit-withdraw-btn" class="btn-submit">Request Withdrawal</button>
+    </div>
+
+    <!-- Transactions List -->
+    <div id="tx-panel" class="panel-box">
+      <div id="tx-list" class="tx-list">
+        <div class="game-note">No transactions yet.</div>
+      </div>
+    </div>
   </div>
 
   <!-- Cartela Selection Screen -->
@@ -290,13 +447,18 @@
       <span id="active-cartela-number">None selected</span>
     </div>
 
-    <!-- Called Numbers Display -->
+    <!-- Called Numbers Display (1 - 75) -->
     <div class="called-box">
       <div class="called-header">
-        <span>Called Numbers</span>
+        <span>Called Numbers (1–75)</span>
         <span id="called-count-badge" class="called-count">0 / 75</span>
       </div>
       <div id="latest-called-display" class="latest-called">Latest: —</div>
+      <div class="caller-controls">
+        <button type="button" id="call-one-btn" class="btn-call">Call Next (1–75)</button>
+        <button type="button" id="auto-call-btn" class="btn-call">Auto Call: OFF</button>
+        <button type="button" id="clear-calls-btn" class="btn-call">Reset Calls</button>
+      </div>
       <div id="called-numbers-list" class="called-numbers-list">
         <span class="game-note">No numbers called yet.</span>
       </div>
@@ -346,6 +508,10 @@
     let timerInterval = null;
     let claimSubmitted = false;
     let calledNumbersList = [];
+    let autoCallTimer = null;
+    let currentBalance = 0;
+    let depositItems = [];
+    let withdrawalItems = [];
 
     const gridEl = document.getElementById("cartela-grid");
     const statusEl = document.getElementById("status-msg");
@@ -356,9 +522,151 @@
     const timerDisplayEl = document.getElementById("timer-display");
     const selectionScreenEl = document.getElementById("selection-screen");
     const bingoGameScreenEl = document.getElementById("bingo-game-screen");
+    const balanceDisplayEl = document.getElementById("user-balance-display");
+    const walletFeedbackEl = document.getElementById("wallet-feedback");
 
     // ==========================================
-    // 2. CALLED NUMBERS DISPLAY & FIREBASE SYNC
+    // 2. BALANCE, DEPOSITS, WITHDRAWALS & TX
+    // ==========================================
+    function openPanel(panelId) {
+      ["deposit-panel", "withdraw-panel", "tx-panel"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (id === panelId) {
+          el.style.display = el.style.display === "block" ? "none" : "block";
+        } else {
+          el.style.display = "none";
+        }
+      });
+    }
+
+    document.getElementById("toggle-deposit-btn").addEventListener("click", () => openPanel("deposit-panel"));
+    document.getElementById("toggle-withdraw-btn").addEventListener("click", () => openPanel("withdraw-panel"));
+    document.getElementById("toggle-tx-btn").addEventListener("click", () => {
+      openPanel("tx-panel");
+      renderTransactionsList();
+    });
+
+    document.getElementById("submit-deposit-btn").addEventListener("click", () => {
+      const amount = parseFloat(document.getElementById("dep-amount").value);
+      const method = document.getElementById("dep-method").value;
+      const reference = document.getElementById("dep-ref").value.trim();
+
+      if (!amount || amount <= 0) {
+        walletFeedbackEl.textContent = "Enter a valid deposit amount.";
+        return;
+      }
+
+      db.ref("deposits").push({
+        userId: currentUserId,
+        username: tgUser && tgUser.username ? tgUser.username : "",
+        amount: amount,
+        method: method,
+        reference: reference || "N/A",
+        status: "pending",
+        timestamp: Date.now()
+      }).then(() => {
+        document.getElementById("dep-amount").value = "";
+        document.getElementById("dep-ref").value = "";
+        walletFeedbackEl.textContent = `Deposit request (${amount} Birr) sent.`;
+      });
+    });
+
+    document.getElementById("submit-withdraw-btn").addEventListener("click", () => {
+      const amount = parseFloat(document.getElementById("wd-amount").value);
+      const method = document.getElementById("wd-method").value;
+      const account = document.getElementById("wd-account").value.trim();
+
+      if (!amount || amount <= 0) {
+        walletFeedbackEl.textContent = "Enter a valid withdrawal amount.";
+        return;
+      }
+      if (!account) {
+        walletFeedbackEl.textContent = "Enter phone or account number.";
+        return;
+      }
+      if (amount > currentBalance) {
+        walletFeedbackEl.textContent = "Insufficient balance.";
+        return;
+      }
+
+      db.ref(`users/${currentUserId}/balance`).transaction((curr) => {
+        const bal = Number(curr || 0);
+        if (bal < amount) return;
+        return bal - amount;
+      }, (error, committed) => {
+        if (error || !committed) {
+          walletFeedbackEl.textContent = "Withdrawal failed or insufficient balance.";
+          return;
+        }
+
+        db.ref("withdrawals").push({
+          userId: currentUserId,
+          username: tgUser && tgUser.username ? tgUser.username : "",
+          amount: amount,
+          method: method,
+          account: account,
+          status: "pending",
+          timestamp: Date.now()
+        }).then(() => {
+          document.getElementById("wd-amount").value = "";
+          document.getElementById("wd-account").value = "";
+          walletFeedbackEl.textContent = `Withdrawal request (${amount} Birr) sent.`;
+        });
+      });
+    });
+
+    function renderTransactionsList() {
+      const txListEl = document.getElementById("tx-list");
+      if (!txListEl) return;
+
+      const combined = [
+        ...depositItems.map((d) => ({ ...d, type: "DEPOSIT" })),
+        ...withdrawalItems.map((w) => ({ ...w, type: "WITHDRAW" }))
+      ].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+      if (combined.length === 0) {
+        txListEl.innerHTML = `<div class="game-note">No transactions yet.</div>`;
+        return;
+      }
+
+      txListEl.innerHTML = combined
+        .map((tx) => {
+          const sign = tx.type === "DEPOSIT" ? "+" : "-";
+          return `
+            <div class="tx-item">
+              <div>
+                <strong>${tx.type}</strong> (${tx.method || "N/A"})<br/>
+                <span>${sign}${Number(tx.amount || 0).toFixed(2)} Birr</span>
+              </div>
+              <span class="tx-status">${tx.status || "pending"}</span>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function listenToUserWalletAndTransactions() {
+      db.ref(`users/${currentUserId}/balance`).on("value", (snap) => {
+        currentBalance = Number(snap.val() || 0);
+        balanceDisplayEl.textContent = `${currentBalance.toFixed(2)} Birr`;
+      });
+
+      db.ref("deposits").orderByChild("userId").equalTo(currentUserId).on("value", (snap) => {
+        const val = snap.val() || {};
+        depositItems = Object.entries(val).map(([id, item]) => ({ id, ...item }));
+        renderTransactionsList();
+      });
+
+      db.ref("withdrawals").orderByChild("userId").equalTo(currentUserId).on("value", (snap) => {
+        const val = snap.val() || {};
+        withdrawalItems = Object.entries(val).map(([id, item]) => ({ id, ...item }));
+        renderTransactionsList();
+      });
+    }
+
+    // ==========================================
+    // 3. CALLED NUMBERS (1 - 75) & FIREBASE SYNC
     // ==========================================
     function formatBingoLetter(num) {
       const n = Number(num);
@@ -374,7 +682,6 @@
       const listEl = document.getElementById("called-numbers-list");
       const latestEl = document.getElementById("latest-called-display");
       const countEl = document.getElementById("called-count-badge");
-
       if (!listEl || !latestEl || !countEl) return;
 
       countEl.textContent = `${calledNumbersList.length} / 75`;
@@ -397,28 +704,81 @@
         .join("");
     }
 
-    function listenToCalledNumbers() {
-      const calledRef = db.ref(CALLED_NUMBERS_PATH);
+    function callNextRandomNumber1To75() {
+      const usedSet = new Set(calledNumbersList.map((n) => Number(n)));
+      const remaining = [];
+      for (let n = 1; n <= 75; n++) {
+        if (!usedSet.has(n)) remaining.push(n);
+      }
+      if (remaining.length === 0) return null;
 
-      calledRef.on("value", (snapshot) => {
+      const pick = remaining[Math.floor(Math.random() * remaining.length)];
+      db.ref(CALLED_NUMBERS_PATH).push({
+        number: pick,
+        calledAt: Date.now()
+      });
+      return pick;
+    }
+
+    function bindCallerButtons() {
+      const callOneBtn = document.getElementById("call-one-btn");
+      const autoCallBtn = document.getElementById("auto-call-btn");
+      const clearCallsBtn = document.getElementById("clear-calls-btn");
+
+      if (callOneBtn) {
+        callOneBtn.onclick = () => callNextRandomNumber1To75();
+      }
+
+      if (autoCallBtn) {
+        autoCallBtn.onclick = () => {
+          if (autoCallTimer) {
+            clearInterval(autoCallTimer);
+            autoCallTimer = null;
+            autoCallBtn.textContent = "Auto Call: OFF";
+          } else {
+            autoCallBtn.textContent = "Auto Call: ON";
+            autoCallTimer = setInterval(() => {
+              const drawn = callNextRandomNumber1To75();
+              if (!drawn) {
+                clearInterval(autoCallTimer);
+                autoCallTimer = null;
+                autoCallBtn.textContent = "Auto Call: OFF";
+              }
+            }, 3000);
+          }
+        };
+      }
+
+      if (clearCallsBtn) {
+        clearCallsBtn.onclick = () => {
+          if (autoCallTimer) {
+            clearInterval(autoCallTimer);
+            autoCallTimer = null;
+            if (autoCallBtn) autoCallBtn.textContent = "Auto Call: OFF";
+          }
+          db.ref(CALLED_NUMBERS_PATH).remove();
+        };
+      }
+    }
+
+    function listenToCalledNumbers() {
+      db.ref(CALLED_NUMBERS_PATH).on("value", (snapshot) => {
         const val = snapshot.val();
         if (!val) {
           calledNumbersList = [];
           renderCalledNumbersUI();
           return;
         }
-
         const rawItems = Array.isArray(val) ? val : Object.values(val);
         calledNumbersList = rawItems
           .map((item) => (typeof item === "object" && item !== null ? item.number : item))
           .filter((n) => n !== null && n !== undefined && n !== "");
-
         renderCalledNumbersUI();
       });
     }
 
     // ==========================================
-    // 3. DETERMINISTIC 5x5 BINGO CARD GENERATOR
+    // 4. DETERMINISTIC 5x5 BINGO CARD & CLAIM
     // ==========================================
     function seededRandom(seed) {
       let state = seed % 2147483647;
@@ -453,23 +813,15 @@
       for (let r = 0; r < 5; r++) {
         const row = [];
         for (let c = 0; c < 5; c++) {
-          if (r === 2 && c === 2) {
-            row.push("FREE");
-          } else {
-            row.push(cols[c][r]);
-          }
+          row.push(r === 2 && c === 2 ? "FREE" : cols[c][r]);
         }
         rows.push(row);
       }
       return rows;
     }
 
-    // ==========================================
-    // 4. BINGO LINE VERIFICATION & CLAIM
-    // ==========================================
     function isCellMarked(bingoGridEl, rowIndex, colIndex) {
-      const index = rowIndex * 5 + colIndex;
-      const cell = bingoGridEl.children[index];
+      const cell = bingoGridEl.children[rowIndex * 5 + colIndex];
       return Boolean(cell && cell.classList.contains("marked"));
     }
 
@@ -477,10 +829,7 @@
       for (let r = 0; r < 5; r++) {
         let rowWin = true;
         for (let c = 0; c < 5; c++) {
-          if (!isCellMarked(bingoGridEl, r, c)) {
-            rowWin = false;
-            break;
-          }
+          if (!isCellMarked(bingoGridEl, r, c)) { rowWin = false; break; }
         }
         if (rowWin) return `Row ${r + 1}`;
       }
@@ -489,10 +838,7 @@
       for (let c = 0; c < 5; c++) {
         let colWin = true;
         for (let r = 0; r < 5; r++) {
-          if (!isCellMarked(bingoGridEl, r, c)) {
-            colWin = false;
-            break;
-          }
+          if (!isCellMarked(bingoGridEl, r, c)) { colWin = false; break; }
         }
         if (colWin) return `Column ${letters[c]}`;
       }
@@ -505,7 +851,6 @@
       }
       if (diag1Win) return "Main Diagonal";
       if (diag2Win) return "Opposite Diagonal";
-
       return null;
     }
 
@@ -513,8 +858,7 @@
       if (!selectedCartelaNum || claimSubmitted) return;
       claimSubmitted = true;
 
-      const claimRef = db.ref(BINGO_CLAIMS_PATH).push();
-      claimRef.set({
+      db.ref(BINGO_CLAIMS_PATH).push().set({
         userId: currentUserId,
         username: tgUser && tgUser.username ? tgUser.username : "",
         cartelaNumber: selectedCartelaNum,
@@ -542,9 +886,7 @@
 
     function hideCartelaFromScreen(cartelaNum) {
       const btn = gridEl.querySelector(`.cartela-btn[data-cartela="${cartelaNum}"]`);
-      if (btn) {
-        btn.classList.add("taken-hidden");
-      }
+      if (btn) btn.classList.add("taken-hidden");
     }
 
     function resetRoundUI() {
@@ -569,12 +911,11 @@
 
     function renderActiveBingoCartela() {
       renderCalledNumbersUI();
+      bindCallerButtons();
 
       if (!selectedCartelaNum) {
         activeCartelaNumberEl.textContent = "None selected";
-        activeBingoCardEl.innerHTML = `
-          <p class="game-note">You did not select a cartela this round — wait for the next round.</p>
-        `;
+        activeBingoCardEl.innerHTML = `<p class="game-note">You did not select a cartela this round — wait for the next round.</p>`;
         return;
       }
 
@@ -604,9 +945,7 @@
       `;
 
       activeBingoCardEl.querySelectorAll(".bingo-cell:not(.free-cell)").forEach((cell) => {
-        cell.addEventListener("click", () => {
-          cell.classList.toggle("marked");
-        });
+        cell.addEventListener("click", () => cell.classList.toggle("marked"));
       });
 
       const claimBtn = document.getElementById("claim-bingo-btn");
@@ -644,20 +983,11 @@
         secondsLeft -= 1;
         const safeLeft = Math.max(0, secondsLeft);
         timerDisplayEl.textContent = safeLeft;
-
-        if (safeLeft <= 5 && safeLeft > 0) {
-          timerBoxEl.classList.add("urgent");
-        }
-
-        if (secondsLeft <= 0) {
-          switchToBingoCartela();
-        }
+        if (safeLeft <= 5 && safeLeft > 0) timerBoxEl.classList.add("urgent");
+        if (secondsLeft <= 0) switchToBingoCartela();
       }, 1000);
     }
 
-    // ==========================================
-    // 6. FIREBASE TRANSACTION & REAL-TIME SYNC
-    // ==========================================
     function selectCartela(cartelaNum) {
       if (secondsLeft <= 0) {
         statusEl.textContent = "Selection time has ended.";
@@ -669,9 +999,7 @@
 
       cartelaRef.transaction(
         (currentValue) => {
-          if (currentValue !== null) {
-            return;
-          }
+          if (currentValue !== null) return;
           return {
             userId: currentUserId,
             username: tgUser && tgUser.username ? tgUser.username : "",
@@ -699,7 +1027,6 @@
 
     function listenToSelectedCartelas() {
       const selectedRef = db.ref(SELECTED_CARTELAS_PATH);
-
       selectedRef.on("child_added", (snapshot) => {
         const cartelaNum = snapshot.key;
         const val = snapshot.val();
@@ -713,16 +1040,15 @@
       });
 
       selectedRef.on("value", (snapshot) => {
-        if (!snapshot.exists()) {
-          resetRoundUI();
-        }
+        if (!snapshot.exists()) resetRoundUI();
       });
     }
 
     // ==========================================
-    // 7. INITIALIZE APP
+    // 6. INITIALIZE APP
     // ==========================================
     buildCartelaGrid(TOTAL_CARTELAS);
+    listenToUserWalletAndTransactions();
     listenToSelectedCartelas();
     listenToCalledNumbers();
     startSelectionTimer(SELECTION_SECONDS);
