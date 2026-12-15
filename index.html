@@ -33,7 +33,7 @@
 
     body {
       margin: 0;
-      padding: 16px;
+      padding: 28px 16px 24px;
       background: var(--bg);
       color: var(--text);
     }
@@ -43,7 +43,8 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
+      padding-top: 4px;
     }
 
     .header h2 {
@@ -213,6 +214,10 @@
       cursor: pointer;
     }
 
+    .cartela-btn:hover {
+      background: var(--primary-hover);
+    }
+
     .cartela-btn.taken-hidden {
       display: none;
     }
@@ -252,7 +257,7 @@
     }
 
     .latest-called {
-      font-size: 1rem;
+      font-size: 1.05rem;
       font-weight: 800;
       color: #facc15;
       margin-bottom: 10px;
@@ -266,21 +271,25 @@
     }
 
     .btn-call {
-      padding: 7px 11px;
+      padding: 8px 12px;
       border: none;
       border-radius: 8px;
       background: var(--primary);
       color: #ffffff;
       font-weight: 700;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       cursor: pointer;
+    }
+
+    .btn-call.secondary {
+      background: var(--surface-2);
     }
 
     .called-numbers-list {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      max-height: 110px;
+      max-height: 115px;
       overflow-y: auto;
     }
 
@@ -456,8 +465,8 @@
       <div id="latest-called-display" class="latest-called">Latest: —</div>
       <div class="caller-controls">
         <button type="button" id="call-one-btn" class="btn-call">Call Next (1–75)</button>
-        <button type="button" id="auto-call-btn" class="btn-call">Auto Call: OFF</button>
-        <button type="button" id="clear-calls-btn" class="btn-call">Reset Calls</button>
+        <button type="button" id="auto-call-btn" class="btn-call secondary">Auto Call: OFF</button>
+        <button type="button" id="clear-calls-btn" class="btn-call secondary">Reset Calls</button>
       </div>
       <div id="called-numbers-list" class="called-numbers-list">
         <span class="game-note">No numbers called yet.</span>
