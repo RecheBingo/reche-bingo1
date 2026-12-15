@@ -179,6 +179,28 @@
       border-color: #22c55e;
     }
 
+    .bingo-claim-btn {
+      margin-top: 14px;
+      width: 100%;
+      padding: 13px 16px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      border: none;
+      border-radius: 12px;
+      background: var(--success);
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    .bingo-claim-btn:active {
+      transform: scale(0.98);
+    }
+
+    .bingo-claim-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     .game-note {
       margin-top: 12px;
       font-size: 0.9rem;
@@ -230,10 +252,10 @@
 
     const firebaseConfig = {
       apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      authDomain: "reche-bingo1-default-rtdb.firebaseapp.com",
       databaseURL: "https://reche-bingo1-default-rtdb.firebaseio.com",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      projectId: "reche-bingo1",
+      storageBucket: "reche-bingo1-default-rtdb.appspot.com",
       messagingSenderId: "YOUR_SENDER_ID",
       appId: "YOUR_APP_ID"
     };
@@ -244,12 +266,14 @@
     const db = firebase.database();
 
     const SELECTED_CARTELAS_PATH = "games/current/selectedCartelas";
+    const BINGO_CLAIMS_PATH = "games/current/bingoClaims";
     const TOTAL_CARTELAS = 100;
     const SELECTION_SECONDS = 20;
 
     let selectedCartelaNum = null;
     let secondsLeft = SELECTION_SECONDS;
     let timerInterval = null;
+    let claimSubmitted = false;
 
     const gridEl = document.getElementById("cartela-grid");
     const statusEl = document.getElementById("status-msg");
@@ -293,7 +317,6 @@
         pickColumnNumbers(61, 75, 5, rng)
       ];
 
-      // Convert columns into 5 rows
       const rows = [];
       for (let r = 0; r < 5; r++) {
         const row = [];
@@ -310,7 +333,67 @@
     }
 
     // ==========================================
-    // 3. CARTELA SELECTION & SCREEN TRANSITION
+    // 3. BINGO LINE VERIFICATION & CLAIM
+    // ==========================================
+    function isCellMarked(bingoGridEl, rowIndex, colIndex) {
+      const index = rowIndex * 5 + colIndex;
+      const cell = bingoGridEl.children[index];
+      return Boolean(cell && cell.classList.contains("marked"));
+    }
+
+    function checkWinningLine(bingoGridEl) {
+      for (let r = 0; r < 5; r++) {
+        let rowWin = true;
+        for (let c = 0; c < 5; c++) {
+          if (!isCellMarked(bingoGridEl, r, c)) {
+            rowWin = false;
+            break;
+          }
+        }
+        if (rowWin) return `Row ${r + 1}`;
+      }
+
+      const letters = ["B", "I", "N", "G", "O"];
+      for (let c = 0; c < 5; c++) {
+        let colWin = true;
+        for (let r = 0; r < 5; r++) {
+          if (!isCellMarked(bingoGridEl, r, c)) {
+            colWin = false;
+            break;
+          }
+        }
+        if (colWin) return `Column ${letters[c]}`;
+      }
+
+      let diag1Win = true;
+      let diag2Win = true;
+      for (let i = 0; i < 5; i++) {
+        if (!isCellMarked(bingoGridEl, i, i)) diag1Win = false;
+        if (!isCellMarked(bingoGridEl, i, 4 - i)) diag2Win = false;
+      }
+      if (diag1Win) return "Main Diagonal";
+      if (diag2Win) return "Opposite Diagonal";
+
+      return null;
+    }
+
+    function submitBingoClaim(winLine) {
+      if (!selectedCartelaNum || claimSubmitted) return;
+      claimSubmitted = true;
+
+      const claimRef = db.ref(BINGO_CLAIMS_PATH).push();
+      claimRef.set({
+        userId: currentUserId,
+        username: tgUser && tgUser.username ? tgUser.username : "",
+        cartelaNumber: selectedCartelaNum,
+        line: winLine,
+        status: "pending",
+        timestamp: Date.now()
+      });
+    }
+
+    // ==========================================
+    // 4. CARTELA SELECTION & SCREEN TRANSITION
     // ==========================================
     function buildCartelaGrid(total = TOTAL_CARTELAS) {
       gridEl.innerHTML = "";
@@ -335,6 +418,7 @@
     function resetRoundUI() {
       clearInterval(timerInterval);
       selectedCartelaNum = null;
+      claimSubmitted = false;
       timerBoxEl.classList.remove("urgent");
 
       gridEl.querySelectorAll(".cartela-btn.taken-hidden").forEach((btn) => {
@@ -379,13 +463,31 @@
         <div class="bingo-grid" id="bingo-5x5-grid">
           ${cellsHtml}
         </div>
-        <div class="game-note">Game has started — numbers are being called! Tap a number to mark or unmark.</div>
+        <button type="button" id="claim-bingo-btn" class="bingo-claim-btn">BINGO!</button>
+        <div id="bingo-result-msg" class="game-note">Tap numbers manually to mark, then press BINGO!</div>
       `;
 
+      // Manual tap-to-mark / unmark
       activeBingoCardEl.querySelectorAll(".bingo-cell:not(.free-cell)").forEach((cell) => {
         cell.addEventListener("click", () => {
           cell.classList.toggle("marked");
         });
+      });
+
+      // BINGO! button handler
+      const claimBtn = document.getElementById("claim-bingo-btn");
+      const resultEl = document.getElementById("bingo-result-msg");
+      const bingoGridEl = document.getElementById("bingo-5x5-grid");
+
+      claimBtn.addEventListener("click", () => {
+        const winLine = checkWinningLine(bingoGridEl);
+        if (winLine) {
+          claimBtn.disabled = true;
+          resultEl.textContent = `BINGO! Completed line: ${winLine}. Claim sent to admin.`;
+          submitBingoClaim(winLine);
+        } else {
+          resultEl.textContent = "Not a complete Bingo line yet — keep marking!";
+        }
       });
     }
 
@@ -420,7 +522,7 @@
     }
 
     // ==========================================
-    // 4. FIREBASE TRANSACTION & REAL-TIME SYNC
+    // 5. FIREBASE TRANSACTION & REAL-TIME SYNC
     // ==========================================
     function selectCartela(cartelaNum) {
       if (secondsLeft <= 0) {
@@ -484,7 +586,7 @@
     }
 
     // ==========================================
-    // 5. INITIALIZE APP
+    // 6. INITIALIZE APP
     // ==========================================
     buildCartelaGrid(TOTAL_CARTELAS);
     listenToSelectedCartelas();
