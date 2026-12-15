@@ -3,245 +3,1259 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Reche Bingo - Cartela Selection</title>
-
-  <!-- Telegram WebApp SDK -->
+  <title>Reche Bingo - 24/7 Online</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-
-  <!-- Firebase Compat SDK (Realtime Database) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-
   <style>
     * {
       box-sizing: border-box;
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: "Noto Sans Ethiopic", "Segoe UI", Roboto, Arial, sans-serif;
     }
-
     body {
       margin: 0;
-      padding: 16px;
-      background: #0f172a;
-      color: #f8fafc;
+      padding: 12px;
+      background: #f4f2f8;
+      color: #111827;
+    }
+    .app-wrap {
+      max-width: 540px;
+      margin: 0 auto;
     }
 
-    .header {
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .back-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: #e3e0ec;
+      color: #1f2937;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .page-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #111827;
+    }
+    .live-badge {
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Action Pills Row */
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .bal-chip {
+      background: #ffffff;
+      color: #16a34a;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      box-shadow: 0 2px 8px rgba(17, 24, 39, 0.06);
+    }
+
+    /* 5 Stat Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 8px 4px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(17, 24, 39, 0.05);
+    }
+    .stat-name {
+      font-size: 11px;
+      color: #6b7280;
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+    .stat-num {
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .c-green { color: #16a34a; }
+    .c-orange { color: #ea580c; }
+    .c-blue { color: #2563eb; }
+    .c-dark { color: #111827; }
+
+    /* Main Split Section */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 3px 12px rgba(17, 24, 39, 0.06);
+    }
+
+    /* B I N G O Header Pills */
+    .bingo-heads {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+    .b-pill {
+      height: 28px;
+      border-radius: 999px;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .p-b { background: #3b82f6; }
+    .p-i { background: #22c55e; }
+    .p-n { background: #eab308; }
+    .p-g { background: #f97316; }
+    .p-o { background: #ef4444; }
+
+    /* Master 1-75 Grid */
+    .master-board {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .m-cell {
+      height: 26px;
+      border-radius: 7px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      color: #111827;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .m-cell.active {
+      background: #7e22ce;
+      color: #ffffff;
+      border-color: #7e22ce;
+    }
+
+    /* Right Side Cards */
+    .right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .call-card {
+      text-align: center;
+      padding: 18px 10px;
+    }
+    .call-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #6b7280;
+      letter-spacing: 0.6px;
+      margin-bottom: 14px;
+    }
+    .call-ring {
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      background: #7e22ce;
+      color: #ffffff;
+      font-size: 22px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(126, 34, 206, 0.22);
+    }
+    .recent-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #6b7280;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+    .recent-chips {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      min-height: 20px;
+    }
+    .r-chip {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+      background: #7e22ce;
+    }
+
+    .status-card {
+      text-align: center;
+      padding: 16px 12px;
+      color: #111827;
+      font-size: 13px;
+    }
+    .right-cartela-tag {
+      display: inline-block;
+      background: #f3e8ff;
+      color: #6b21a8;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .trophy {
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+    .wait-sub {
+      color: #6b7280;
+      font-size: 12px;
+    }
+
+    /* Cartela & Controls Card */
+    .cartela-section {
+      margin-top: 12px;
+    }
+    .row-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .field-lbl {
+      font-size: 13px;
+      font-weight: 700;
+      color: #111827;
+    }
+    input.num-in, select.bet-sel {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #111827;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    input.num-in:disabled, select.bet-sel:disabled {
+      background: #f3f4f6;
+      color: #6b7280;
+      cursor: not-allowed;
+    }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .btn-pill {
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12px;
+    }
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .b-start { background: #16a34a; }
+    .b-del { background: #dc2626; }
+    .b-draw { background: #ea580c; }
+    .b-auto { background: #e5e7eb; color: #374151; }
+    .b-auto.on { background: #2563eb; color: #ffffff; }
+    .b-spk { background: #7e22ce; }
+    .b-bingo { background: #16a34a; }
+
+    /* Transaction List Styles */
+    .tx-item {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .tx-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 14px;
+      font-weight: 800;
+    }
+    .tx-plus { color: #16a34a; }
+    .tx-minus { color: #dc2626; }
+    .tx-meta {
+      color: #6b7280;
+      font-size: 11px;
+      margin-top: 3px;
     }
 
-    .header h2 {
-      margin: 0;
-      font-size: 1.15rem;
+    .cartela-head {
+      font-size: 15px;
+      font-weight: 800;
+      color: #111827;
+      margin: 6px 0 10px;
     }
-
-    .my-cartela-box {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 16px;
-      font-size: 0.95rem;
-    }
-
-    .my-cartela-badge {
-      display: inline-block;
-      background: #16a34a;
-      color: #ffffff;
-      font-weight: bold;
+    .hold-badge {
+      font-size: 12px;
+      font-weight: 800;
       padding: 4px 10px;
       border-radius: 999px;
-      margin-left: 6px;
-    }
-
-    #cartela-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 10px;
-    }
-
-    .cartela-btn {
-      padding: 14px 0;
-      font-size: 1rem;
-      font-weight: bold;
-      border: none;
-      border-radius: 10px;
-      background: #2563eb;
-      color: #ffffff;
-      cursor: pointer;
-      transition: transform 0.1s ease, background 0.15s ease;
-    }
-
-    .cartela-btn:active {
-      transform: scale(0.96);
-    }
-
-    /* የተመረጠ Cartela ቁጥር ከስክሪኑ ሙሉ በሙሉ እንዲጠፋ */
-    .cartela-btn.taken-hidden {
+      background: #fef3c7;
+      color: #b45309;
       display: none;
     }
-
-    .status-msg {
-      margin-top: 14px;
-      font-size: 0.88rem;
-      color: #94a3b8;
-      min-height: 20px;
+    .hold-badge.locked {
+      background: #ede9fe;
+      color: #6b21a8;
+    }
+    .cartela-board {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .c-tile {
+      height: 46px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 2px 5px rgba(17, 24, 39, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 800;
+      color: #111827;
+      cursor: pointer;
+      user-select: none;
+    }
+    .c-tile.free {
+      background: #22c55e;
+      color: #ffffff;
+      border-color: #22c55e;
+      font-size: 12px;
+    }
+    .c-tile.marked {
+      background: #7e22ce;
+      color: #ffffff;
+      border-color: #7e22ce;
+    }
+    .msg-footer {
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #16a34a;
+      min-height: 18px;
+    }
+    .msg-footer.err {
+      color: #dc2626;
     }
   </style>
 </head>
 <body>
-  <div class="header">
-    <h2>Reche Bingo — ካርቴላ ምረጥ</h2>
+  <div class="app-wrap">
+    <!-- Top Header -->
+    <div class="top-bar">
+      <div class="top-left">
+        <button type="button" class="back-circle" id="btn-back">←</button>
+        <div class="page-title">Game in Progress</div>
+      </div>
+      <div class="live-badge">24/7 ONLINE</div>
+    </div>
+
+    <!-- Action Pills -->
+    <div class="top-actions">
+      <button type="button" id="open-admin-btn" class="btn btn-pill b-spk">🛡️ Admin</button>
+      <button type="button" id="open-dep-btn" class="btn btn-pill b-start">+ ገቢ</button>
+      <button type="button" id="open-wd-btn" class="btn btn-pill b-del">- ወጪ</button>
+      <button type="button" id="open-tx-btn" class="btn btn-pill b-auto">📜 Transaction</button>
+      <div class="bal-chip" id="bal-display">0.00 ብር</div>
+    </div>
+
+    <!-- Transaction History Panel -->
+    <div class="card cartela-section" id="tx-panel" style="display:none; margin-bottom:12px;">
+      <div class="row-line" style="justify-content:space-between;">
+        <strong>📜 የገቢ እና የወጪ Transaction</strong>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="refresh-tx-btn" class="btn btn-sm b-auto">🔄 አድስ</button>
+          <button type="button" id="close-tx-btn" class="btn btn-sm b-auto">✕</button>
+        </div>
+      </div>
+      <div id="tx-list">በመጫን ላይ...</div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div class="card cartela-section" id="admin-panel" style="display:none; margin-bottom:12px;">
+      <div class="row-line" style="justify-content:space-between;">
+        <strong>🛡️ Admin Controls</strong>
+        <button type="button" id="close-admin-btn" class="btn btn-sm b-auto">✕</button>
+      </div>
+
+      <div class="row-line">
+        <label class="field-lbl">User ID:
+          <input type="text" id="adm-uid" class="num-in" placeholder="123456789" style="width:120px;" />
+        </label>
+        <label class="field-lbl">ብር:
+          <input type="number" id="adm-amt" class="num-in" min="1" step="any" placeholder="50" style="width:80px;" />
+        </label>
+        <button type="button" id="adm-addbal-btn" class="btn btn-sm b-start">+ ጨምር</button>
+      </div>
+
+      <div class="row-line">
+        <button type="button" id="adm-tab-dep" class="btn btn-sm b-start">🔄 Pending ገቢ</button>
+        <button type="button" id="adm-tab-wd" class="btn btn-sm b-auto">💸 Pending ወጪ</button>
+      </div>
+
+      <div id="adm-pending-list" style="font-size:12px;color:#1f2937;"></div>
+    </div>
+
+    <!-- Deposit / Withdraw Panel -->
+    <div class="card cartela-section" id="dw-panel" style="display:none; margin-bottom:12px;">
+      <div class="row-line" style="justify-content:space-between;">
+        <strong id="dw-title">ገንዘብ ማስገቢያ (Deposit)</strong>
+        <button type="button" id="close-dw-btn" class="btn btn-sm b-auto">✕</button>
+      </div>
+
+      <div id="dep-info-box" style="font-size:12px;color:#374151;background:#f9fafb;padding:10px;border-radius:10px;border:1px solid #e5e7eb;margin-bottom:10px;line-height:1.6;">
+        <div>👤 <strong>ስም:</strong> Demeke Neguse Mebera</div>
+        <div>📱 <strong>Telebirr:</strong> <code>0931449126</code></div>
+        <div>🏦 <strong>CBE Birr:</strong> <code>0924559663</code></div>
+        <div style="font-size:11px;color:#6b7280;margin-top:4px;">
+          ገንዘቡን ካስገቡ በኋላ ከታች መጠኑን እና የደረሰኝ ቁጥሩን (Transaction ID) ያስገቡ።
+        </div>
+      </div>
+
+      <div class="row-line">
+        <label class="field-lbl">መጠን (ብር):
+          <input type="number" id="dw-amount" class="num-in" min="1" step="any" placeholder="100" style="width:95px;" />
+        </label>
+        <label class="field-lbl">
+          <span id="dw-extra-text">ደረሰኝ / Ref:</span>
+          <input type="text" id="dw-extra" class="num-in" placeholder="TX12345..." style="width:140px;" />
+        </label>
+      </div>
+
+      <button type="button" id="submit-dw-btn" class="btn b-start">የገቢ ጥያቄ ላክ</button>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-name">Derash</div>
+        <div class="stat-num c-green" id="s-derash">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-name">Players</div>
+        <div class="stat-num c-green" id="s-players">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-name">Bet</div>
+        <div class="stat-num c-orange" id="s-bet">10</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-name">Call</div>
+        <div class="stat-num c-blue" id="s-call">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-name">Game</div>
+        <div class="stat-num c-dark" id="s-game">1 of ∞</div>
+      </div>
+    </div>
+
+    <!-- Left BINGO Board + Right Status & Call Box -->
+    <div class="split-grid">
+      <div class="card">
+        <div class="bingo-heads">
+          <div class="b-pill p-b">B</div>
+          <div class="b-pill p-i">I</div>
+          <div class="b-pill p-n">N</div>
+          <div class="b-pill p-g">G</div>
+          <div class="b-pill p-o">O</div>
+        </div>
+        <div class="master-board" id="master-board"></div>
+      </div>
+
+      <div class="right-stack">
+        <div class="card status-card">
+          <div class="right-cartela-tag" id="right-cartela-tag">ካርቴላ #01</div>
+          <div class="trophy">🏆</div>
+          <div class="wait-sub" id="wait-msg">24/7 Bingo ready. Start a card or draw numbers.</div>
+        </div>
+
+        <div class="card call-card">
+          <div class="call-label">CURRENT CALL</div>
+          <div class="call-ring" id="call-ring">--</div>
+          <div class="recent-label">RECENT</div>
+          <div class="recent-chips" id="recent-chips"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cartela Controls & Board -->
+    <div class="card cartela-section" id="cartela-section-box">
+      <div class="row-line">
+        <label class="field-lbl">ካርቴላ (01-500):
+          <input type="number" id="c-input" class="num-in" min="1" max="500" value="1" style="width:74px;" />
+        </label>
+        <label class="field-lbl">Bet:
+          <select id="bet-sel" class="bet-sel">
+            <option value="10" selected>10</option>
+            <option value="20">20</option>
+            <option value="50">50</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- Row 1: ጀምር, ሰርዝ -->
+      <div class="row-line">
+        <button type="button" id="btn-start" class="btn b-start">ጀምር</button>
+        <button type="button" id="btn-del" class="btn b-del">ሰርዝ</button>
+      </div>
+
+      <!-- Row 2: ቁጥር ጥራ, Auto: OFF, Speaker: ON -->
+      <div class="row-line">
+        <button type="button" id="btn-draw" class="btn b-draw" disabled>ቁጥር ጥራ</button>
+        <button type="button" id="btn-auto" class="btn b-auto" disabled>Auto: OFF</button>
+        <button type="button" id="btn-spk" class="btn b-spk">🔊 Speaker: ON</button>
+      </div>
+
+      <!-- Row 3: Auto-Mark: ON, BINGO! -->
+      <div class="row-line">
+        <button type="button" id="btn-automark" class="btn b-auto on">Auto-Mark: ON</button>
+        <button type="button" id="btn-bingo" class="btn b-bingo" disabled>BINGO!</button>
+      </div>
+
+      <div class="row-line" style="justify-content:space-between;align-items:center;margin:6px 0 10px;">
+        <div class="cartela-head" id="c-title" style="margin:0;">ካርቴላ #01</div>
+        <span class="hold-badge" id="cartela-lock-timer">20s</span>
+      </div>
+      <div class="cartela-board" id="c-board"></div>
+      <div class="msg-footer" id="footer-msg"></div>
+    </div>
   </div>
-
-  <div class="my-cartela-box">
-    የመረጥከው ካርቴላ:
-    <span id="my-cartela-display">ምንም አልተመረጠም</span>
-  </div>
-
-  <!-- የ Cartela ቁጥሮች (1 - 100 ምሳሌ፤ እንደ ፕሮጀክትህ ቁጥሩን ቀይር) -->
-  <div id="cartela-grid"></div>
-
-  <div id="status-msg" class="status-msg"></div>
 
   <script>
-    // ==========================================
-    // 1. TELEGRAM & FIREBASE CONFIGURATION
-    // ==========================================
+    const FIREBASE_DB_URL = "https://reche-bingo1-default-rtdb.firebaseio.com";
+    const ADMIN_UIDS = ["YOUR_TELEGRAM_ID"];
+    const ADMIN_PIN = "2026";
+    const CARTELA_HOLD_SECONDS = 20;
+
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
-      tg.ready();
-      tg.expand();
+      try {
+        tg.ready();
+        tg.expand();
+      } catch (e) {}
     }
 
-    const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
-    const currentUserId = tgUser ? String(tgUser.id) : "guest_user";
+    const urlParams = new URLSearchParams(window.location.search);
+    const queryUid = urlParams.get("uid");
+    const tgUserId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id
+      ? String(tg.initDataUnsafe.user.id)
+      : "";
+    const uid = tgUserId || queryUid || "test_user_1001";
 
-    // የራስህን Firebase config እዚህ አስገባ
-    const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-      databaseURL: "https://YOUR-PROJECT-ID.firebaseio.com/",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_PROJECT_ID.appspot.com",
-      messagingSenderId: "YOUR_SENDER_ID",
-      appId: "YOUR_APP_ID"
-    };
+    let bal = 0;
+    let bet = 10;
+    let cNum = 1;
+    let cGrid = [];
+    let marked = new Set([12]);
+    let called = [];
+    let live = false;
+    let cartelaLockedAfter20s = false;
+    let roundNum = 1;
+    let autoTimer = null;
+    let speakerEnabled = true;
+    let autoMarkEnabled = true;
+    let dwMode = "deposit";
+    let adminQueueTab = "deposit";
+    let holdTimer = null;
+    let holdRemaining = 0;
 
-    if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig);
-    }
-    const db = firebase.database();
-
-    // የተመረጡ ካርቴላዎች የሚቀመጡበት Firebase path (እንደ ፕሮጀክትህ አስተካክል)
-    const SELECTED_CARTELAS_PATH = "games/current/selectedCartelas";
-    const TOTAL_CARTELAS = 100;
-
-    const gridEl = document.getElementById("cartela-grid");
-    const statusEl = document.getElementById("status-msg");
-    const myCartelaDisplayEl = document.getElementById("my-cartela-display");
-
-    // ==========================================
-    // 2. BUILD CARTELA BUTTONS
-    // ==========================================
-    function buildCartelaGrid(total = TOTAL_CARTELAS) {
-      gridEl.innerHTML = "";
-      for (let num = 1; num <= total; num++) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "cartela-btn";
-        btn.dataset.cartela = String(num);
-        btn.textContent = String(num);
-        btn.addEventListener("click", () => selectCartela(String(num)));
-        gridEl.appendChild(btn);
+    function scrollToBingoCartela() {
+      const boardEl = document.getElementById("c-board");
+      if (boardEl) {
+        boardEl.scrollIntoView({ behavior: "smooth", block: "center" });
       }
     }
 
-    function hideCartelaFromScreen(cartelaNum) {
-      const btn = gridEl.querySelector(`.cartela-btn[data-cartela="${cartelaNum}"]`);
-      if (btn) {
-        btn.classList.add("taken-hidden");
+    function syncCartelaInputLockState() {
+      const cInp = document.getElementById("c-input");
+      const bSel = document.getElementById("bet-sel");
+      const startBtn = document.getElementById("btn-start");
+      const shouldLock = Boolean(cartelaLockedAfter20s || live);
+      if (cInp) cInp.disabled = shouldLock;
+      if (bSel) bSel.disabled = shouldLock;
+      if (startBtn) startBtn.disabled = shouldLock;
+    }
+
+    function unlockCartelaSelection() {
+      cartelaLockedAfter20s = false;
+      syncCartelaInputLockState();
+    }
+
+    function updateHoldTimerBadge() {
+      const badge = document.getElementById("cartela-lock-timer");
+      if (!badge) return;
+      if (holdRemaining > 0) {
+        badge.style.display = "inline-block";
+        badge.className = "hold-badge";
+        badge.textContent = `⏳ ካርቴላ መያዣ: ${holdRemaining}s`;
+      } else if (cartelaLockedAfter20s) {
+        badge.style.display = "inline-block";
+        badge.className = "hold-badge locked";
+        badge.textContent = `🔒 ካርቴላ #${String(cNum).padStart(2, "0")} ተቆልፏል`;
+      } else {
+        badge.style.display = "none";
+        badge.className = "hold-badge";
+        badge.textContent = "";
       }
     }
 
-    function resetAllCartelasOnScreen() {
-      gridEl.querySelectorAll(".cartela-btn.taken-hidden").forEach((btn) => {
-        btn.classList.remove("taken-hidden");
-      });
-      myCartelaDisplayEl.textContent = "ምንም አልተመረጠም";
+    function stopHoldTimer() {
+      if (holdTimer) {
+        clearInterval(holdTimer);
+        holdTimer = null;
+      }
+      holdRemaining = 0;
+      updateHoldTimerBadge();
     }
 
-    // ==========================================
-    // 3. SELECT CARTELA WITH FIREBASE TRANSACTION
-    // ==========================================
-    function selectCartela(cartelaNum) {
-      const cartelaRef = db.ref(`${SELECTED_CARTELAS_PATH}/${cartelaNum}`);
-      statusEl.textContent = `ካርቴላ #${cartelaNum} እየተመረጠ ነው...`;
+    function startCartela20sCountdown() {
+      stopHoldTimer();
+      cartelaLockedAfter20s = false;
+      syncCartelaInputLockState();
+      holdRemaining = CARTELA_HOLD_SECONDS;
+      updateHoldTimerBadge();
+      showFooter(`⏳ ካርቴላ #${cNum} ለ ${CARTELA_HOLD_SECONDS} ሰከንድ ተይዟል።`);
 
-      cartelaRef.transaction(
-        (currentValue) => {
-          // ሌላ ተጫዋች ቀድሞ ከመረጠው አታስቀምጥ (abort)
-          if (currentValue !== null) {
-            return;
-          }
-          return {
-            userId: currentUserId,
-            username: tgUser && tgUser.username ? tgUser.username : "",
-            selectedAt: Date.now()
-          };
-        },
-        (error, committed, snapshot) => {
-          if (error) {
-            statusEl.textContent = `ስህተት አጋጥሟል: ${error.message}`;
-            return;
-          }
-          if (!committed) {
-            // በተመሳሳይ ቅጽበት ሌላ ሰው ቀድሞ ከያዘው ከስክሪኑ አጥፋው
-            hideCartelaFromScreen(cartelaNum);
-            statusEl.textContent = `ካርቴላ #${cartelaNum} በሌላ ተጫዋች ተመርጧል።`;
-            return;
-          }
-
-          hideCartelaFromScreen(cartelaNum);
-          myCartelaDisplayEl.innerHTML = `<span class="my-cartela-badge">#${cartelaNum}</span>`;
-          statusEl.textContent = `ካርቴላ #${cartelaNum} በተሳካ ሁኔታ ተመርጧል።`;
+      holdTimer = setInterval(() => {
+        holdRemaining -= 1;
+        if (holdRemaining > 0) {
+          updateHoldTimerBadge();
+        } else {
+          stopHoldTimer();
+          cartelaLockedAfter20s = true;
+          syncCartelaInputLockState();
+          updateHoldTimerBadge();
+          showFooter(`🔒 የ 20 ሰከንድ የካርቴላ መያዣ ተጠናቋል — ወደ Bingo ካርቴላ #${cNum} ተመልሷል።`);
+          scrollToBingoCartela();
         }
+      }, 1000);
+    }
+
+    function hideAllPanels() {
+      document.getElementById("tx-panel").style.display = "none";
+      document.getElementById("admin-panel").style.display = "none";
+      document.getElementById("dw-panel").style.display = "none";
+    }
+
+    function syncCartelaLabels() {
+      const formatted = `ካርቴላ #${String(cNum).padStart(2, "0")}`;
+      const cTitle = document.getElementById("c-title");
+      const rightTag = document.getElementById("right-cartela-tag");
+      if (cTitle) cTitle.textContent = formatted;
+      if (rightTag) rightTag.textContent = formatted;
+      document.getElementById("s-game").textContent = `${roundNum} of ∞`;
+    }
+
+    function showFooter(text, isErr = false) {
+      const el = document.getElementById("footer-msg");
+      if (!el) return;
+      el.textContent = text;
+      el.className = "msg-footer" + (isErr ? " err" : "");
+    }
+
+    /* Amharic Speaker (am-ET + Amharic words) */
+    function amharicNumberWord(n) {
+      const ones = {
+        1: "አንድ", 2: "ሁለት", 3: "ሶስት", 4: "አራት", 5: "አምስት",
+        6: "ስድስት", 7: "ሰባት", 8: "ስምንት", 9: "ዘጠኝ", 10: "አስር"
+      };
+      const tens = {
+        10: "አስር", 20: "ሃያ", 30: "ሰላሳ", 40: "አርባ", 50: "ሃምሳ",
+        60: "ስልሳ", 70: "ሰባ", 80: "ሰማንያ", 90: "ዘጠና"
+      };
+      if (ones[n]) return ones[n];
+      if (n < 20) return `አስራ ${ones[n - 10]}`;
+      const t = Math.floor(n / 10) * 10;
+      const r = n % 10;
+      return r ? `${tens[t]} ${ones[r]}` : tens[t];
+    }
+
+    function amharicLetterPrefix(n) {
+      if (n <= 15) return "ቢ";
+      if (n <= 30) return "አይ";
+      if (n <= 45) return "ኤን";
+      if (n <= 60) return "ጂ";
+      return "ኦ";
+    }
+
+    function getAmharicVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      return (
+        voices.find(v => (v.lang || "").toLowerCase().startsWith("am")) ||
+        voices.find(v => (v.name || "").toLowerCase().includes("amharic")) ||
+        null
       );
     }
 
-    // ==========================================
-    // 4. REAL-TIME FIREBASE LISTENERS
-    // ==========================================
-    function listenToSelectedCartelas() {
-      const selectedRef = db.ref(SELECTED_CARTELAS_PATH);
-
-      // ማንኛውም ካርቴላ ሲመረጥ ከስክሪኑ እንዲጠፋ
-      selectedRef.on("child_added", (snapshot) => {
-        const cartelaNum = snapshot.key;
-        const val = snapshot.val();
-        if (cartelaNum) {
-          hideCartelaFromScreen(cartelaNum);
-          if (val && String(val.userId) === currentUserId) {
-            myCartelaDisplayEl.innerHTML = `<span class="my-cartela-badge">#${cartelaNum}</span>`;
+    function speakNumber(n) {
+      if (!speakerEnabled) return;
+      const phrase = `${amharicLetterPrefix(n)} ${amharicNumberWord(n)}`;
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(phrase);
+          const amVoice = getAmharicVoice();
+          if (amVoice) {
+            u.voice = amVoice;
+            u.lang = amVoice.lang || "am-ET";
+          } else {
+            u.lang = "am-ET";
           }
+          u.rate = 0.92;
+          u.pitch = 1.0;
+          window.speechSynthesis.speak(u);
         }
-      });
-
-      // አዲስ ዙር ሲጀምር (selectedCartelas ሲጸዳ) ካርቴላዎችን መልስ
-      selectedRef.on("value", (snapshot) => {
-        if (!snapshot.exists()) {
-          resetAllCartelasOnScreen();
-        }
-      });
+      } catch (e) {}
     }
 
-    // ==========================================
-    // 5. INITIALIZE APP
-    // ==========================================
-    buildCartelaGrid(TOTAL_CARTELAS);
-    listenToSelectedCartelas();
-  </script>
-</body>
-</html>
+    if ("speechSynthesis" in window && "onvoiceschanged" in window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        getAmharicVoice();
+      };
+    }
+
+    function letterFor(n) {
+      if (n <= 15) return "B";
+      if (n <= 30) return "I";
+      if (n <= 45) return "N";
+      if (n <= 60) return "G";
+      return "O";
+    }
+
+    async function saveLiveGameState() {
+      try {
+        await fetch(`${FIREBASE_DB_URL}/live_game.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            round: roundNum,
+            bet,
+            called,
+            updated_at: new Date().toISOString()
+          })
+        });
+      } catch (e) {}
+    }
+
+    async function syncLiveGameState() {
+      try {
+        const r = await fetch(`${FIREBASE_DB_URL}/live_game.json`);
+        if (!r.ok) return;
+        const g = await r.json();
+        if (!g || typeof g !== "object") return;
+        if (typeof g.round === "number" && g.round >= 1) {
+          roundNum = g.round;
+        }
+        if (Array.isArray(g.called)) {
+          called = g.called.filter(x => typeof x === "number" && x >= 1 && x <= 75);
+        }
+        syncCartelaLabels();
+        drawMaster();
+        drawCallArea();
+      } catch (e) {}
+    }
+
+    async function loadBal(silent = false) {
+      try {
+        const r = await fetch(`${FIREBASE_DB_URL}/users/${uid}/balance.json`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const data = await r.json();
+        const parsed = typeof data === "number" ? data : parseFloat(data);
+        bal = Number.isFinite(parsed) ? Math.round(parsed * 100) / 100 : 0;
+        document.getElementById("bal-display").textContent = `${bal.toFixed(2)} ብር`;
+      } catch (err) {
+        if (!silent) {
+          showFooter(`Firebase ሂሳብ ማንበብ አልተቻለም: ${err.message}`, true);
+        }
+      }
+    }
+
+    async function commitBal(nextBal, type, delta, note) {
+      const rounded = Math.round(nextBal * 100) / 100;
+      const r = await fetch(`${FIREBASE_DB_URL}/users/${uid}/balance.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(rounded)
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+
+      await fetch(`${FIREBASE_DB_URL}/transactions/${uid}.json`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: "game",
+          type,
+          amount: Math.round(delta * 100) / 100,
+          note,
+          status: "approved",
+          time: new Date().toISOString().slice(0, 16).replace("T", " ")
+        })
+      });
+
+      bal = rounded;
+      document.getElementById("bal-display").textContent = `${bal.toFixed(2)} ብር`;
+    }
+
+    /* Deposit & Withdraw Transaction History */
+    const txPanel = document.getElementById("tx-panel");
+    const txList = document.getElementById("tx-list");
+
+    async function loadTransactions() {
+      txList.innerHTML = "በመጫን ላይ...";
+      try {
+        const r = await fetch(`${FIREBASE_DB_URL}/transactions/${uid}.json`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const data = await r.json();
+        if (!data || typeof data !== "object") {
+          txList.innerHTML = "ምንም የገቢ ወይም የወጪ Transaction አልተመዘገበም።";
+          return;
+        }
+
+        const items = Object.values(data)
+          .filter(v => v && (v.category === "deposit" || v.category === "withdraw"))
+          .reverse();
+
+        if (!items.length) {
+          txList.innerHTML = "ምንም የገቢ ወይም የወጪ Transaction አልተመዘገበም።";
+          return;
+        }
+
+        txList.innerHTML = "";
+        items.slice(0, 20).forEach(tx => {
+          const isDep = tx.category === "deposit";
+          const amtNum = Number(tx.amount) || 0;
+          const sign = isDep ? "+" : "-";
+          const absAmt = Math.abs(amtNum).toFixed(2);
+          const div = document.createElement("div");
+          div.className = "tx-item";
+          div.innerHTML = `
+            <div class="tx-top">
+              <span>${isDep ? "➕ ገቢ (Deposit)" : "➖ ወጪ (Withdraw)"}</span>
+              <span class="${isDep ? "tx-plus" : "tx-minus"}">${sign}${absAmt} ብር</span>
+            </div>
+            <div class="tx-meta">
+              Status: <b>${tx.status || "-"}</b> | Ref/Info: <code>${tx.note || "-"}</code> ${tx.time ? "| " + tx.time : ""}
+            </div>
+          `;
+          txList.appendChild(div);
+        });
+      } catch (err) {
+        txList.innerHTML = `Transaction ማንበብ አልተቻለም: ${err.message}`;
+      }
+    }
+
+    document.getElementById("open-tx-btn").addEventListener("click", () => {
+      hideAllPanels();
+      txPanel.style.display = "block";
+      loadTransactions();
+    });
+
+    document.getElementById("refresh-tx-btn").addEventListener("click", loadTransactions);
+    document.getElementById("close-tx-btn").addEventListener("click", () => {
+      txPanel.style.display = "none";
+    });
+
+    document.getElementById("btn-back").addEventListener("click", () => {
+      if (window.history.length > 1) {
+        window.history.back();
+      } else if (tg) {
+        tg.close();
+      }
+    });
+
+    /* Admin Controls (Deposits & Withdrawals) */
+    const adminPanel = document.getElementById("admin-panel");
+    const admPendingList = document.getElementById("adm-pending-list");
+    const admTabDep = document.getElementById("adm-tab-dep");
+    const admTabWd = document.getElementById("adm-tab-wd");
+
+    function isAuthorizedAdmin() {
+      if (tgUserId && ADMIN_UIDS.includes(tgUserId)) return true;
+      if (urlParams.get("admin") === "1") return true;
+      const entered = prompt("Admin PIN ያስገቡ:");
+      return entered === ADMIN_PIN;
+    }
+
+    function syncAdminTabButtons() {
+      admTabDep.className = "btn btn-sm " + (adminQueueTab === "deposit" ? "b-start" : "b-auto");
+      admTabWd.className = "btn btn-sm " + (adminQueueTab === "withdraw" ? "b-del" : "b-auto");
+    }
+
+    async function loadPendingDeposits() {
+      syncAdminTabButtons();
+      admPendingList.innerHTML = "በመጫን ላይ...";
+      try {
+        const endpoint = adminQueueTab === "deposit" ? "pending_deposits" : "pending_withdrawals";
+        const r = await fetch(`${FIREBASE_DB_URL}/${endpoint}.json`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const data = await r.json();
+        if (!data || typeof data !== "object") {
+          admPendingList.innerHTML = adminQueueTab === "deposit"
+            ? "ምንም pending የገቢ ጥያቄ የለም።"
+            : "ምንም pending የወጪ ጥያቄ የለም።";
+          return;
+        }
+        const entries = Object.entries(data).filter(([, v]) => v && v.status === "pending");
+        if (!entries.length) {
+          admPendingList.innerHTML = adminQueueTab === "deposit"
+            ? "ምንም pending የገቢ ጥያቄ የለም።"
+            : "ምንም pending የወጪ ጥያቄ የለም።";
+          return;
+        }
+        admPendingList.innerHTML = "";
+        entries.forEach(([key, item]) => {
+          const row = document.createElement("div");
+          row.style.cssText = "padding:8px;border:1px solid #e5e7eb;border-radius:10px;margin-bottom:8px;background:#f9fafb;";
+          const detailLabel = adminQueueTab === "deposit" ? "Ref" : "Account";
+          const detailVal = adminQueueTab === "deposit" ? (item.proof || "-") : (item.account || "-");
+          row.innerHTML = `
+            <div><b>User:</b> <code>${item.user_id}</code> | <b>ብር:</b> <b>${Number(item.amount).toFixed(2)}</b></div>
+            <div><b>${detailLabel}:</b> <code>${detailVal}</code> <span style="color:#6b7280;">(${item.time || ""})</span></div>
+            <div style="margin-top:6px;display:flex;gap:6px;">
+              <button type="button" class="btn btn-sm b-start" data-act="app">✅ አጽድቅ</button>
+              <button type="button" class="btn btn-sm b-del" data-act="rej">❌ ውድቅ</button>
+            </div>
+          `;
+          row.querySelector('[data-act="app"]').onclick = () => resolvePendingRequest(key, item, true);
+          row.querySelector('[data-act="rej"]').onclick = () => resolvePendingRequest(key, item, false);
+          admPendingList.appendChild(row);
+        });
+      } catch (err) {
+        admPendingList.innerHTML = `ስህተት: ${err.message}`;
+      }
+    }
+
+    async function resolvePendingRequest(key, item, approve) {
+      try {
+        const targetUid = String(item.user_id);
+        const amt = Math.round(Number(item.amount) * 100) / 100;
+        const nowStr = new Date().toISOString().slice(0, 16).replace("T", " ");
+
+        if (adminQueueTab === "deposit") {
+          if (approve) {
+            const balRes = await fetch(`${FIREBASE_DB_URL}/users/${targetUid}/balance.json`);
+            const curVal = await balRes.json();
+            const curBal = Number.isFinite(parseFloat(curVal)) ? parseFloat(curVal) : 0;
+            const nextBal = Math.round((curBal + amt) * 100) / 100;
+
+            await fetch(`${FIREBASE_DB_URL}/users/${targetUid}/balance.json`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(nextBal)
+            });
+
+            await fetch(`${FIREBASE_DB_URL}/transactions/${targetUid}.json`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                category: "deposit",
+                type: "Deposit Approved",
+                amount: amt,
+                note: item.proof || "Admin approved",
+                status: "approved",
+                time: nowStr
+              })
+            });
+
+            if (targetUid === uid) {
+              bal = nextBal;
+              document.getElementById("bal-display").textContent = `${bal.toFixed(2)} ብር`;
+            }
+            showFooter(`✅ ለ ${targetUid} ${amt.toFixed(2)} ብር ገቢ ጸድቋል።`);
+          } else {
+            await fetch(`${FIREBASE_DB_URL}/transactions/${targetUid}.json`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                category: "deposit",
+                type: "Deposit Rejected",
+                amount: amt,
+                note: item.proof || "Admin rejected",
+                status: "rejected",
+                time: nowStr
+              })
+            });
+            showFooter(`❌ የ ${targetUid} (${amt.toFixed(2)} ብር) የገቢ ጥያቄ ውድቅ ተደርጓል።`);
+          }
+
+          await fetch(`${FIREBASE_DB_URL}/pending_deposits/${key}/status.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(approve ? "approved" : "rejected")
+          });
+        } else {
+          if (approve) {
+            await fetch(`${FIREBASE_DB_URL}/transactions/${targetUid}.json`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                category: "withdraw",
+                type: "Withdraw Approved",
+                amount: -amt,
+                note: item.account || "Admin approved",
+                status: "approved",
+                time: nowStr
+              })
+            });
+            showFooter(`✅ የ ${targetUid} ${amt.toFixed(2)} ብር ወጪ ጸድቋል።`);
+          } else {
+            const balRes = await fetch(`${FIREBASE_DB_URL}/users/${targetUid}/balance.json`);
+            const curVal = await balRes.json();
+            const curBal = Number.isFinite(parseFloat(curVal)) ? parseFloat(curVal) : 0;
+            const nextBal = Math.round((curBal + amt) * 100) / 100;
+
+            await fetch(`${FIREBASE_DB_URL}/users/${targetUid}/balance.json`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(nextBal)
+            });
+
+            await fetch(`${FIREBASE_DB_URL}/transactions/${targetUid}.json`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                category: "withdraw",
+                type: "Withdraw Rejected (Refunded)",
+                amount: amt,
+                note: item.account || "Admin rejected",
+                status: "rejected",
+                time: nowStr
+              })
+            });
+
+            if (targetUid === uid) {
+              bal = nextBal;
+              document.getElementById("bal-display").textContent = `${bal.toFixed(2)} ብር`;
+            }
+            showFooter(`❌ የ ${targetUid} (${amt.toFixed(2)} ብር) ወጪ ውድቅ ሆኖ ተመልሷል።`);
+          }
+
+          await fetch(`${FIREBASE_DB_URL}/pending_withdrawals/${key}/status.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(approve ? "approved" : "rejected")
+          });
+        }
+
+        await loadPendingDeposits();
+        if (txPanel.style.display === "block") loadTransactions();
+      } catch (err) {
+        showFooter(`ማጽደቅ አልተቻለም: ${err.message}`, true);
+      }
+    }
+
+    document.getElementById("open-admin-btn").addEventListener("click", () => {
+      if (!isAuthorizedAdmin()) {
+        showFooter("የ Admin መግቢያ ፈቃድ አልተሳካም።", true);
+        return;
+      }
+      hideAllPanels();
+      adminPanel.style.display = "block";
+      loadPendingDeposits();
+    });
+
+    document.getElementById("close-admin-btn").addEventListener("click", () => {
+      adminPanel.style.display = "none";
+    });
+
+    admTabDep.addEventListener("click", () => {
+      adminQueueTab = "deposit";
+      loadPendingDeposits();
+    });
+
+    admTabWd.addEventListener("click", () => {
+      adminQueueTab = "withdraw";
+      loadPendingDeposits();
+    });
+
+    document.getElementById("adm-addbal-btn").addEventListener("click", async () => {
+      try {
+        const targetUid = document.getElementById("adm-uid").value.trim();
+        const amt = parseFloat(document.getElementById("adm-amt").value);
+        if (!targetUid || !Number.isFinite(amt) || amt <= 0) {
+          showFooter("User ID እና ትክክለኛ የብር መጠን ያስገቡ።", true);
+          return;
+        }
+        const cleanAmt = Math.round(amt * 100) / 100;
+        const r = await fetch(`${FIREBASE_DB_URL}/users/${targetUid}/balance.json`);
+        const cur = parseFloat(await r.json()) || 0;
+        const nextBal = Math.round((cur + cleanAmt) * 100) / 100;
+
+        await fetch(`${FIREBASE_DB_URL}/users/${targetUid}/balance.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(nextBal)
+        });
+        await fetch(`${FIREBASE_DB_URL}/transactions/${targetUid}.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            category: "deposit",
+            type: "Admin Credit",
+            amount: cleanAmt,
+            note: "Admin panel credit",
+            status: "approved",
+            time: new Date().toISOString().slice(0, 16).replace("T", " ")
+          })
+        });
+
+        if (targetUid === uid) {
+          bal = nextBal;
+          document.getElementById("bal-display").textContent = `${bal.toFixed(2)} ብር`;
+        }
+        document.getElementById("adm-amt").value = "";
+        showFooter(`✅ ለ ${targetUid} +${cleanAmt.toFixed(2)} ብር ገብቷል (አዲስ ሂሳብ: ${nextBal.toFixed(2)} ብር)።`);
+      } catch (err) {
+        showFooter(`ሂሳብ መጨመር አልተቻለም: ${err.message}`, true);
+      }
+    });
+
+    /* Deposit / Withdraw Controls */
+    const dwPanel = document.getElementById("dw-panel");
+    const dwTitle = document.getElementById("dw-title");
+    const depInfoBox = document.getElementById("dep-info-box");
+    const dwExtraText = document.getElementById("dw-extra-text");
+    const dwExtraInput = document.getElementById("dw-extra");
+    const submitDwBtn = document.getElementById("submit-dw-btn");
+
+    document.getElementById("open-dep-btn").addEventListener("click", () => {
+      hideAllPanels();
+      dwMode = "deposit";
+      dwPanel.style.display = "block";
+      dwTitle.textContent = "➕ ገንዘብ አስገባ (Deposit)";
+      depInfoBox.style.display = "block";
+      dwExtraText.textContent = "ደረሰኝ / Ref:";
+      dwExtraInput.placeholder = "TX12345...";
+      submitDwBtn.className = "btn b-start";
+      submitDwBtn.textContent = "የገቢ ጥያቄ ላክ";
+      dwPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+
+    document.getElementById("open-wd-btn").addEventListener("click", () => {
+      hideAllPanels();
+      dwMode = "withdraw";
+      dwPanel.style.display = "block";
+      dwTitle.textContent = "➖ ገንዘብ አውጣ (Withdraw)";
+      depInfoBox.style.display = "none";
+      dwExtraText.textContent = "ስልክ / ባንክ:";
+      dwExtraInput.placeholder = "Telebirr 0931...";
+      submitDwBtn.className = "btn b-del";
+      submitDwBtn.textContent = "የወጪ ጥያቄ ላክ";
+      dwPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+
+    document.getElementById("close-dw-btn").addEventListener("click", () => {
+      dwPanel.style.display = "none";
+    });
+
+    submitDwBtn.addEventListener("click", async () => {
+      try {
+        await loadBal(true);
+        const amt = parseFloat(document.getElementById("dw-amount").value);
+        const extra = dwExtraInput.value.trim();
+
+        if (!Number.isFinite(amt) || amt <= 0) {
+          showFooter("እባክዎ ትክክለኛ የብር መጠን ያስገቡ።", true);
+          return;
+        }
+        if (!extra) {
+          showFooter(
+            dwMode === "deposit"
+              ? "እባክዎ የደረሰኝ ቁጥር ያስገቡ።"
+              : "እባክዎ የሚላክበትን ስልክ ወይም ባንክ ያስገቡ።",
+            true
+          );
+          return;
+        }
+
+        const nowStr = new Date().toISOString().slice(0, 16).replace("T", " ");
+        const cleanAmt = Math.round(amt * 100) / 100;
+
+        if (dwMode === "deposit") {
+          const r1 = await fetch(`${FIREBASE_DB_URL}/transactions/${uid}.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              category: "deposit",
+              type: "Deposit",
+              amount: cleanAmt,
+              note: extra,
+              status: "pending",
+              time: nowStr
+            })
+          });
+          if (!r1.ok) throw new Error(`HTTP ${r1.status}`);
+
+          await fetch(`${FIREBASE_DB_URL}/pending_deposits.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              user_id: uid,
+              amount: cleanAmt,
+              proof: extra,
+              status: "pending",
+              time: nowStr
+            })
+          });
+
+          showFooter(`⏳ የ ${cleanAmt.toFixed(2)} ብር የገቢ ጥያቄ ተልኳል።`);
+        } else {
+          if (cleanAmt > bal) {
+            showFooter(`በቂ ቀሪ ሂሳብ የለዎትም (${bal.toFixed(2)} ብር)።`, true);
+            return;
+          }
+          const nextBal = Math.round((bal - cleanAmt) * 10
