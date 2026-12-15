@@ -13,6 +13,18 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --marked: #eab308;
+    }
+
     * {
       box-sizing: border-box;
       font-family: system-ui, -apple-system, sans-serif;
@@ -21,48 +33,60 @@
     body {
       margin: 0;
       padding: 16px;
-      background: #0f172a;
-      color: #f8fafc;
+      background: var(--bg);
+      color: var(--text);
     }
 
     .header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
       margin-bottom: 14px;
     }
 
     .header h2 {
       margin: 0;
-      font-size: 1.15rem;
+      font-size: 1.2rem;
     }
 
     .timer-badge {
-      background: #1e293b;
-      border: 1px solid #334155;
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
       padding: 6px 12px;
       border-radius: 999px;
       font-size: 0.9rem;
-      font-weight: bold;
+      font-weight: 700;
+      white-space: nowrap;
     }
 
-    .my-cartela-box {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 12px;
+    .timer-badge.urgent {
+      border-color: #ef4444;
+      color: #fca5a5;
+    }
+
+    .info-box {
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
+      border-radius: 12px;
+      padding: 12px 14px;
       margin-bottom: 16px;
       font-size: 0.95rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
-    .my-cartela-badge {
+    .badge {
       display: inline-block;
-      background: #16a34a;
+      background: var(--success);
       color: #ffffff;
-      font-weight: bold;
+      font-weight: 700;
       padding: 4px 10px;
       border-radius: 999px;
-      margin-left: 6px;
+      font-size: 0.85rem;
     }
 
     #cartela-grid {
@@ -74,35 +98,91 @@
     .cartela-btn {
       padding: 14px 0;
       font-size: 1rem;
-      font-weight: bold;
+      font-weight: 700;
       border: none;
       border-radius: 10px;
-      background: #2563eb;
+      background: var(--primary);
       color: #ffffff;
       cursor: pointer;
       transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .cartela-btn:hover {
+      background: var(--primary-hover);
     }
 
     .cartela-btn:active {
       transform: scale(0.96);
     }
 
+    /* Selected cartela disappears completely from the screen */
     .cartela-btn.taken-hidden {
       display: none;
     }
 
     .status-msg {
       margin-top: 14px;
-      font-size: 0.88rem;
-      color: #94a3b8;
+      font-size: 0.9rem;
+      color: var(--muted);
       min-height: 20px;
     }
 
-    .game-card {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 16px;
+    /* 5x5 Bingo Card Styling */
+    .bingo-board-wrap {
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .bingo-letters {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: #60a5fa;
+    }
+
+    .bingo-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .bingo-cell {
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid var(--surface-2);
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .bingo-cell.marked {
+      background: var(--marked);
+      color: #0f172a;
+      border-color: var(--marked);
+    }
+
+    .bingo-cell.free-cell {
+      background: #14532d;
+      color: #dcfce7;
+      border-color: #22c55e;
+    }
+
+    .game-note {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: var(--muted);
     }
   </style>
 </head>
@@ -114,10 +194,8 @@
 
   <!-- Cartela Selection Screen -->
   <div id="selection-screen">
-    <h3>Select a Cartela</h3>
-
-    <div class="my-cartela-box">
-      Your Selected Cartela:
+    <div class="info-box">
+      <span>Your Selected Cartela:</span>
       <span id="my-cartela-display">None selected</span>
     </div>
 
@@ -127,12 +205,12 @@
 
   <!-- Active Bingo Cartela Screen -->
   <div id="bingo-game-screen" style="display: none;">
-    <h3>Your Bingo Cartela</h3>
-    <div class="my-cartela-box">
-      Active Cartela:
+    <div class="info-box">
+      <span>Active Cartela:</span>
       <span id="active-cartela-number">None selected</span>
     </div>
-    <div id="active-bingo-card" class="game-card">
+
+    <div id="active-bingo-card" class="bingo-board-wrap">
       Game has started — numbers are being called!
     </div>
   </div>
@@ -178,12 +256,61 @@
     const myCartelaDisplayEl = document.getElementById("my-cartela-display");
     const activeCartelaNumberEl = document.getElementById("active-cartela-number");
     const activeBingoCardEl = document.getElementById("active-bingo-card");
+    const timerBoxEl = document.getElementById("timer-box");
     const timerDisplayEl = document.getElementById("timer-display");
     const selectionScreenEl = document.getElementById("selection-screen");
     const bingoGameScreenEl = document.getElementById("bingo-game-screen");
 
     // ==========================================
-    // 2. CARTELA GRID & SCREEN HELPERS
+    // 2. DETERMINISTIC 5x5 BINGO CARD GENERATOR
+    // ==========================================
+    function seededRandom(seed) {
+      let state = seed % 2147483647;
+      if (state <= 0) state += 2147483646;
+      return function () {
+        state = (state * 16807) % 2147483647;
+        return (state - 1) / 2147483646;
+      };
+    }
+
+    function pickColumnNumbers(min, max, count, rng) {
+      const pool = [];
+      for (let n = min; n <= max; n++) pool.push(n);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool.slice(0, count);
+    }
+
+    function generateCartelaGridData(cartelaNum) {
+      const rng = seededRandom(Number(cartelaNum) * 9973 + 131);
+      const cols = [
+        pickColumnNumbers(1, 15, 5, rng),
+        pickColumnNumbers(16, 30, 5, rng),
+        pickColumnNumbers(31, 45, 5, rng),
+        pickColumnNumbers(46, 60, 5, rng),
+        pickColumnNumbers(61, 75, 5, rng)
+      ];
+
+      // Convert columns into 5 rows
+      const rows = [];
+      for (let r = 0; r < 5; r++) {
+        const row = [];
+        for (let c = 0; c < 5; c++) {
+          if (r === 2 && c === 2) {
+            row.push("FREE");
+          } else {
+            row.push(cols[c][r]);
+          }
+        }
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    // ==========================================
+    // 3. CARTELA SELECTION & SCREEN TRANSITION
     // ==========================================
     function buildCartelaGrid(total = TOTAL_CARTELAS) {
       gridEl.innerHTML = "";
@@ -208,9 +335,12 @@
     function resetRoundUI() {
       clearInterval(timerInterval);
       selectedCartelaNum = null;
+      timerBoxEl.classList.remove("urgent");
+
       gridEl.querySelectorAll(".cartela-btn.taken-hidden").forEach((btn) => {
         btn.classList.remove("taken-hidden");
       });
+
       myCartelaDisplayEl.textContent = "None selected";
       activeCartelaNumberEl.textContent = "None selected";
       statusEl.textContent = "";
@@ -220,23 +350,49 @@
     }
 
     function renderActiveBingoCartela() {
-      if (selectedCartelaNum) {
-        activeCartelaNumberEl.innerHTML = `<span class="my-cartela-badge">#${selectedCartelaNum}</span>`;
-        activeBingoCardEl.innerHTML = `
-          <p><strong>Cartela #${selectedCartelaNum}</strong> is active.</p>
-          <p>Game has started — numbers are being called!</p>
-        `;
-      } else {
+      if (!selectedCartelaNum) {
         activeCartelaNumberEl.textContent = "None selected";
         activeBingoCardEl.innerHTML = `
-          <p>You did not select a cartela this round — wait for the next round.</p>
+          <p class="game-note">You did not select a cartela this round — wait for the next round.</p>
         `;
+        return;
       }
+
+      activeCartelaNumberEl.innerHTML = `<span class="badge">Cartela #${selectedCartelaNum}</span>`;
+      const rows = generateCartelaGridData(selectedCartelaNum);
+
+      let cellsHtml = "";
+      rows.forEach((row) => {
+        row.forEach((val) => {
+          if (val === "FREE") {
+            cellsHtml += `<div class="bingo-cell free-cell marked">FREE</div>`;
+          } else {
+            cellsHtml += `<div class="bingo-cell" data-num="${val}">${val}</div>`;
+          }
+        });
+      });
+
+      activeBingoCardEl.innerHTML = `
+        <div class="bingo-letters">
+          <div>B</div><div>I</div><div>N</div><div>G</div><div>O</div>
+        </div>
+        <div class="bingo-grid" id="bingo-5x5-grid">
+          ${cellsHtml}
+        </div>
+        <div class="game-note">Game has started — numbers are being called! Tap a number to mark or unmark.</div>
+      `;
+
+      activeBingoCardEl.querySelectorAll(".bingo-cell:not(.free-cell)").forEach((cell) => {
+        cell.addEventListener("click", () => {
+          cell.classList.toggle("marked");
+        });
+      });
     }
 
     function switchToBingoCartela() {
       clearInterval(timerInterval);
       timerDisplayEl.textContent = "0";
+      timerBoxEl.classList.remove("urgent");
       selectionScreenEl.style.display = "none";
       bingoGameScreenEl.style.display = "block";
       renderActiveBingoCartela();
@@ -246,10 +402,16 @@
       clearInterval(timerInterval);
       secondsLeft = durationSeconds;
       timerDisplayEl.textContent = secondsLeft;
+      timerBoxEl.classList.remove("urgent");
 
       timerInterval = setInterval(() => {
         secondsLeft -= 1;
-        timerDisplayEl.textContent = Math.max(0, secondsLeft);
+        const safeLeft = Math.max(0, secondsLeft);
+        timerDisplayEl.textContent = safeLeft;
+
+        if (safeLeft <= 5 && safeLeft > 0) {
+          timerBoxEl.classList.add("urgent");
+        }
 
         if (secondsLeft <= 0) {
           switchToBingoCartela();
@@ -258,7 +420,7 @@
     }
 
     // ==========================================
-    // 3. SELECT CARTELA WITH FIREBASE TRANSACTION
+    // 4. FIREBASE TRANSACTION & REAL-TIME SYNC
     // ==========================================
     function selectCartela(cartelaNum) {
       if (secondsLeft <= 0) {
@@ -293,15 +455,12 @@
 
           selectedCartelaNum = cartelaNum;
           hideCartelaFromScreen(cartelaNum);
-          myCartelaDisplayEl.innerHTML = `<span class="my-cartela-badge">#${cartelaNum}</span>`;
+          myCartelaDisplayEl.innerHTML = `<span class="badge">#${cartelaNum}</span>`;
           statusEl.textContent = `Cartela #${cartelaNum} selected successfully.`;
         }
       );
     }
 
-    // ==========================================
-    // 4. REAL-TIME FIREBASE LISTENERS
-    // ==========================================
     function listenToSelectedCartelas() {
       const selectedRef = db.ref(SELECTED_CARTELAS_PATH);
 
@@ -312,7 +471,7 @@
           hideCartelaFromScreen(cartelaNum);
           if (val && String(val.userId) === currentUserId) {
             selectedCartelaNum = cartelaNum;
-            myCartelaDisplayEl.innerHTML = `<span class="my-cartela-badge">#${cartelaNum}</span>`;
+            myCartelaDisplayEl.innerHTML = `<span class="badge">#${cartelaNum}</span>`;
           }
         }
       });
