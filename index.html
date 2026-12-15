@@ -339,6 +339,11 @@
       cursor: pointer;
     }
 
+    .btn-call:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
     .btn-call.secondary {
       background: var(--surface-2);
     }
@@ -571,8 +576,10 @@
     const SELECTED_CARTELAS_PATH = "games/current/selectedCartelas";
     const CALLED_NUMBERS_PATH = "games/current/calledNumbers";
     const BINGO_CLAIMS_PATH = "games/current/bingoClaims";
+    const GAME_STATUS_PATH = "games/current/status";
     const TOTAL_CARTELAS = 400;
     const SELECTION_SECONDS = 20;
+    const NEXT_ROUND_DELAY_SECONDS = 20;
 
     const gridEl = document.getElementById("cartela-grid");
     const statusEl = document.getElementById("status-msg");
@@ -601,6 +608,8 @@
     let depositItems = [];
     let withdrawalItems = [];
     let isAdminUnlocked = false;
+    let isGameEnded = false;
+    let nextRoundCountdownTimer = null;
 
     function initTelegramAndFirebase() {
       try {
@@ -846,7 +855,7 @@
     }
 
     function callNextRandomNumber1To75() {
-      if (!isAdminUnlocked || !db) return null;
+      if (!isAdminUnlocked || isGameEnded || !db) return null;
       const usedSet = new Set(calledNumbersList.map((n) => Number(n)));
       const remaining = [];
       for (let n = 1; n <= 75; n++) {
@@ -874,7 +883,7 @@
 
       if (autoCallBtn) {
         autoCallBtn.onclick = () => {
-          if (!isAdminUnlocked) return;
+          if (!isAdminUnlocked || isGameEnded) return;
           if (autoCallTimer) {
             clearInterval(autoCallTimer);
             autoCallTimer = null;
@@ -882,6 +891,12 @@
           } else {
             autoCallBtn.textContent = "Auto Call: ON";
             autoCallTimer = setInterval(() => {
+              if (isGameEnded) {
+                clearInterval(autoCallTimer);
+                autoCallTimer = null;
+                autoCallBtn.textContent = "Auto Call: OFF";
+                return;
+              }
               const drawn = callNextRandomNumber1To75();
               if (!drawn) {
                 clearInterval(autoCallTimer);
@@ -907,9 +922,8 @@
 
       if (newRoundBtn) {
         newRoundBtn.onclick = () => {
-          if (!isAdminUnlocked || !db) return;
-          db.ref(CALLED_NUMBERS_PATH).remove();
-          db.ref(SELECTED_CARTELAS_PATH).remove();
+          if (!isAdminUnlocked) return;
+          startNextRoundNow();
         };
       }
     }
@@ -932,6 +946,94 @@
     }
 
     // ==========================================
+    // WIN -> 20s COUNTDOWN -> NEXT ROUND
+    // ==========================================
+    function clearNextRoundCountdown() {
+      if (nextRoundCountdownTimer) {
+        clearInterval(nextRoundCountdownTimer);
+        nextRoundCountdownTimer = null;
+      }
+    }
+
+    function startNextRoundNow() {
+      clearNextRoundCountdown();
+      isGameEnded = false;
+
+      if (db) {
+        db.ref(CALLED_NUMBERS_PATH).remove();
+        db.ref(SELECTED_CARTELAS_PATH).remove();
+        db.ref(GAME_STATUS_PATH).set("active");
+      }
+
+      resetRoundUI();
+    }
+
+    function triggerWinAndMoveToNextRound(winInfoText) {
+      if (isGameEnded) return;
+      isGameEnded = true;
+
+      if (autoCallTimer) {
+        clearInterval(autoCallTimer);
+        autoCallTimer = null;
+        const autoCallBtn = document.getElementById("auto-call-btn");
+        if (autoCallBtn) autoCallBtn.textContent = "Auto Call: OFF";
+      }
+
+      const callOneBtn = document.getElementById("call-one-btn");
+      if (callOneBtn) callOneBtn.disabled = true;
+
+      const claimBtn = document.getElementById("claim-bingo-btn");
+      if (claimBtn) claimBtn.disabled = true;
+
+      const resultEl = document.getElementById("bingo-result-msg");
+      let left = NEXT_ROUND_DELAY_SECONDS;
+
+      const renderBanner = () => {
+        if (!resultEl) return;
+        resultEl.innerHTML = `
+          <div style="margin-top:8px; padding:10px; border-radius:10px; background:#14532d; color:#dcfce7; font-weight:700;">
+            ${winInfoText} — Next round starting in ${left}s...
+          </div>
+          <button type="button" id="next-round-now-btn" class="bingo-claim-btn" style="margin-top:8px; background:#2563eb;">
+            Next Round Now
+          </button>
+        `;
+
+        const nextBtn = document.getElementById("next-round-now-btn");
+        if (nextBtn) {
+          nextBtn.onclick = () => startNextRoundNow();
+        }
+      };
+
+      renderBanner();
+      clearNextRoundCountdown();
+
+      nextRoundCountdownTimer = setInterval(() => {
+        left -= 1;
+        if (left <= 0) {
+          startNextRoundNow();
+        } else {
+          renderBanner();
+        }
+      }, 1000);
+    }
+
+    function listenToGameStatus() {
+      if (!db) return;
+      db.ref(GAME_STATUS_PATH).on("value", (snap) => {
+        const st = snap.val();
+        if (st === "win" || st === "ended") {
+          triggerWinAndMoveToNextRound("WIN! Round finished");
+        } else if (st === "active") {
+          clearNextRoundCountdown();
+          isGameEnded = false;
+          const callOneBtn = document.getElementById("call-one-btn");
+          if (callOneBtn) callOneBtn.disabled = false;
+        }
+      });
+    }
+
+    // ==========================================
     // DETERMINISTIC 5x5 BINGO CARD & CLAIM
     // ==========================================
     function seededRandom(seed) {
@@ -947,4 +1049,294 @@
       const pool = [];
       for (let n = min; n <= max; n++) pool.push(n);
       for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.
+        const j = Math.floor(rng() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool.slice(0, count);
+    }
+
+    function generateCartelaGridData(cartelaNum) {
+      const rng = seededRandom(Number(cartelaNum) * 9973 + 131);
+      const cols = [
+        pickColumnNumbers(1, 15, 5, rng),
+        pickColumnNumbers(16, 30, 5, rng),
+        pickColumnNumbers(31, 45, 5, rng),
+        pickColumnNumbers(46, 60, 5, rng),
+        pickColumnNumbers(61, 75, 5, rng)
+      ];
+
+      const rows = [];
+      for (let r = 0; r < 5; r++) {
+        const row = [];
+        for (let c = 0; c < 5; c++) {
+          row.push(r === 2 && c === 2 ? "FREE" : cols[c][r]);
+        }
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function isCellMarked(bingoGridEl, rowIndex, colIndex) {
+      const cell = bingoGridEl.children[rowIndex * 5 + colIndex];
+      return Boolean(cell && cell.classList.contains("marked"));
+    }
+
+    function checkWinningLine(bingoGridEl) {
+      for (let r = 0; r < 5; r++) {
+        let rowWin = true;
+        for (let c = 0; c < 5; c++) {
+          if (!isCellMarked(bingoGridEl, r, c)) { rowWin = false; break; }
+        }
+        if (rowWin) return `Row ${r + 1}`;
+      }
+
+      const letters = ["B", "I", "N", "G", "O"];
+      for (let c = 0; c < 5; c++) {
+        let colWin = true;
+        for (let r = 0; r < 5; r++) {
+          if (!isCellMarked(bingoGridEl, r, c)) { colWin = false; break; }
+        }
+        if (colWin) return `Column ${letters[c]}`;
+      }
+
+      let diag1Win = true;
+      let diag2Win = true;
+      for (let i = 0; i < 5; i++) {
+        if (!isCellMarked(bingoGridEl, i, i)) diag1Win = false;
+        if (!isCellMarked(bingoGridEl, i, 4 - i)) diag2Win = false;
+      }
+      if (diag1Win) return "Main Diagonal";
+      if (diag2Win) return "Opposite Diagonal";
+      return null;
+    }
+
+    function submitBingoClaim(winLine) {
+      if (!selectedCartelaNum || claimSubmitted) return;
+      claimSubmitted = true;
+
+      const winText = `WIN! Cartela #${selectedCartelaNum} (${winLine})`;
+
+      if (db) {
+        db.ref(BINGO_CLAIMS_PATH).push().set({
+          userId: currentUserId,
+          username: tgUser && tgUser.username ? tgUser.username : "",
+          cartelaNumber: selectedCartelaNum,
+          line: winLine,
+          status: "pending",
+          timestamp: Date.now()
+        });
+        db.ref(GAME_STATUS_PATH).set("win");
+      }
+
+      triggerWinAndMoveToNextRound(winText);
+    }
+
+    // ==========================================
+    // CARTELA SELECTION & SCREEN TRANSITION
+    // ==========================================
+    function buildCartelaGrid(total = TOTAL_CARTELAS) {
+      if (!gridEl) return;
+      gridEl.innerHTML = "";
+      for (let num = 1; num <= total; num++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cartela-btn";
+        btn.dataset.cartela = String(num);
+        btn.textContent = String(num);
+        btn.addEventListener("click", () => selectCartela(String(num)));
+        gridEl.appendChild(btn);
+      }
+    }
+
+    function hideCartelaFromScreen(cartelaNum) {
+      const btn = gridEl ? gridEl.querySelector(`.cartela-btn[data-cartela="${cartelaNum}"]`) : null;
+      if (btn) btn.classList.add("taken-hidden");
+    }
+
+    function resetRoundUI() {
+      clearInterval(timerInterval);
+      clearNextRoundCountdown();
+      selectedCartelaNum = null;
+      claimSubmitted = false;
+      isGameEnded = false;
+      calledNumbersList = [];
+      timerBoxEl.classList.remove("urgent");
+
+      const callOneBtn = document.getElementById("call-one-btn");
+      if (callOneBtn) callOneBtn.disabled = false;
+
+      if (gridEl) {
+        gridEl.querySelectorAll(".cartela-btn.taken-hidden").forEach((btn) => {
+          btn.classList.remove("taken-hidden");
+        });
+      }
+
+      myCartelaDisplayEl.textContent = "None selected";
+      activeCartelaNumberEl.textContent = "None selected";
+      statusEl.textContent = "";
+      renderCalledNumbersUI();
+      bingoGameScreenEl.style.display = "none";
+      selectionScreenEl.style.display = "block";
+      startSelectionTimer(SELECTION_SECONDS);
+    }
+
+    function renderActiveBingoCartela() {
+      renderCalledNumbersUI();
+
+      if (!selectedCartelaNum) {
+        activeCartelaNumberEl.textContent = "None selected";
+        activeBingoCardEl.innerHTML = `<p class="game-note">You did not select a cartela this round — wait for the next round.</p>`;
+        return;
+      }
+
+      activeCartelaNumberEl.innerHTML = `<span class="badge">Cartela #${selectedCartelaNum}</span>`;
+      const rows = generateCartelaGridData(selectedCartelaNum);
+
+      let cellsHtml = "";
+      rows.forEach((row) => {
+        row.forEach((val) => {
+          if (val === "FREE") {
+            cellsHtml += `<div class="bingo-cell free-cell marked">FREE</div>`;
+          } else {
+            cellsHtml += `<div class="bingo-cell" data-num="${val}">${val}</div>`;
+          }
+        });
+      });
+
+      activeBingoCardEl.innerHTML = `
+        <div class="bingo-letters">
+          <div>B</div><div>I</div><div>N</div><div>G</div><div>O</div>
+        </div>
+        <div class="bingo-grid" id="bingo-5x5-grid">
+          ${cellsHtml}
+        </div>
+        <button type="button" id="claim-bingo-btn" class="bingo-claim-btn">BINGO!</button>
+        <div id="bingo-result-msg" class="game-note">Tap numbers manually to mark, then press BINGO!</div>
+      `;
+
+      activeBingoCardEl.querySelectorAll(".bingo-cell:not(.free-cell)").forEach((cell) => {
+        cell.addEventListener("click", () => {
+          if (isGameEnded) return;
+          cell.classList.toggle("marked");
+        });
+      });
+
+      const claimBtn = document.getElementById("claim-bingo-btn");
+      const resultEl = document.getElementById("bingo-result-msg");
+      const bingoGridEl = document.getElementById("bingo-5x5-grid");
+
+      claimBtn.addEventListener("click", () => {
+        if (isGameEnded) return;
+        const winLine = checkWinningLine(bingoGridEl);
+        if (winLine) {
+          claimBtn.disabled = true;
+          submitBingoClaim(winLine);
+        } else {
+          resultEl.textContent = "Not a complete Bingo line yet — keep marking!";
+        }
+      });
+    }
+
+    function switchToBingoCartela() {
+      clearInterval(timerInterval);
+      timerDisplayEl.textContent = "0";
+      timerBoxEl.classList.remove("urgent");
+      selectionScreenEl.style.display = "none";
+      bingoGameScreenEl.style.display = "block";
+      renderActiveBingoCartela();
+    }
+
+    function startSelectionTimer(durationSeconds = SELECTION_SECONDS) {
+      clearInterval(timerInterval);
+      secondsLeft = durationSeconds;
+      timerDisplayEl.textContent = secondsLeft;
+      timerBoxEl.classList.remove("urgent");
+
+      timerInterval = setInterval(() => {
+        secondsLeft -= 1;
+        const safeLeft = Math.max(0, secondsLeft);
+        timerDisplayEl.textContent = safeLeft;
+        if (safeLeft <= 5 && safeLeft > 0) timerBoxEl.classList.add("urgent");
+        if (secondsLeft <= 0) switchToBingoCartela();
+      }, 1000);
+    }
+
+    function selectCartela(cartelaNum) {
+      if (secondsLeft <= 0) {
+        statusEl.textContent = "Selection time has ended.";
+        return;
+      }
+
+      if (!db) {
+        selectedCartelaNum = cartelaNum;
+        hideCartelaFromScreen(cartelaNum);
+        myCartelaDisplayEl.innerHTML = `<span class="badge">#${cartelaNum}</span>`;
+        statusEl.textContent = `Cartela #${cartelaNum} selected (local mode).`;
+        return;
+      }
+
+      const cartelaRef = db.ref(`${SELECTED_CARTELAS_PATH}/${cartelaNum}`);
+      statusEl.textContent = `Selecting Cartela #${cartelaNum}...`;
+
+      cartelaRef.transaction(
+        (currentValue) => {
+          if (currentValue !== null) return;
+          return {
+            userId: currentUserId,
+            username: tgUser && tgUser.username ? tgUser.username : "",
+            selectedAt: Date.now()
+          };
+        },
+        (error, committed) => {
+          if (error) {
+            statusEl.textContent = `Error: ${error.message}`;
+            return;
+          }
+          if (!committed) {
+            hideCartelaFromScreen(cartelaNum);
+            statusEl.textContent = `Cartela #${cartelaNum} has already been taken by another player.`;
+            return;
+          }
+
+          selectedCartelaNum = cartelaNum;
+          hideCartelaFromScreen(cartelaNum);
+          myCartelaDisplayEl.innerHTML = `<span class="badge">#${cartelaNum}</span>`;
+          statusEl.textContent = `Cartela #${cartelaNum} selected successfully.`;
+        }
+      );
+    }
+
+    function listenToSelectedCartelas() {
+      if (!db) return;
+      const selectedRef = db.ref(SELECTED_CARTELAS_PATH);
+      selectedRef.on("child_added", (snapshot) => {
+        const cartelaNum = snapshot.key;
+        const val = snapshot.val();
+        if (cartelaNum) {
+          hideCartelaFromScreen(cartelaNum);
+          if (val && String(val.userId) === currentUserId) {
+            selectedCartelaNum = cartelaNum;
+            myCartelaDisplayEl.innerHTML = `<span class="badge">#${cartelaNum}</span>`;
+          }
+        }
+      });
+
+      selectedRef.on("value", (snapshot) => {
+        if (!snapshot.exists() && !isGameEnded) resetRoundUI();
+      });
+    }
+
+    // ==========================================
+    // INITIALIZE APP
+    // ==========================================
+    initTelegramAndFirebase();
+    bindCallerButtons();
+    buildCartelaGrid(TOTAL_CARTELAS);
+    listenToUserWalletAndTransactions();
+    listenToSelectedCartelas();
+    listenToCalledNumbers();
+    listenToGameStatus();
+    startSelectionTimer(SELECTION_SECONDS);
+  </script>
+</body>
+</html>
