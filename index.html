@@ -70,7 +70,7 @@
       border: 1px solid var(--surface-2);
       border-radius: 12px;
       padding: 12px 14px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       font-size: 0.95rem;
       display: flex;
       justify-content: space-between;
@@ -125,6 +125,64 @@
       font-size: 0.9rem;
       color: var(--muted);
       min-height: 20px;
+    }
+
+    /* Called Numbers Box */
+    .called-box {
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .called-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+    }
+
+    .called-count {
+      background: #0f172a;
+      border: 1px solid var(--surface-2);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      color: #93c5fd;
+    }
+
+    .latest-called {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #facc15;
+      margin-bottom: 10px;
+    }
+
+    .called-numbers-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 110px;
+      overflow-y: auto;
+    }
+
+    .called-chip {
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 5px 9px;
+      border-radius: 8px;
+    }
+
+    .called-chip.latest {
+      background: #2563eb;
+      border-color: #60a5fa;
+      color: #ffffff;
     }
 
     /* 5x5 Bingo Card Styling */
@@ -232,6 +290,18 @@
       <span id="active-cartela-number">None selected</span>
     </div>
 
+    <!-- Called Numbers Display -->
+    <div class="called-box">
+      <div class="called-header">
+        <span>Called Numbers</span>
+        <span id="called-count-badge" class="called-count">0 / 75</span>
+      </div>
+      <div id="latest-called-display" class="latest-called">Latest: —</div>
+      <div id="called-numbers-list" class="called-numbers-list">
+        <span class="game-note">No numbers called yet.</span>
+      </div>
+    </div>
+
     <div id="active-bingo-card" class="bingo-board-wrap">
       Game has started — numbers are being called!
     </div>
@@ -266,6 +336,7 @@
     const db = firebase.database();
 
     const SELECTED_CARTELAS_PATH = "games/current/selectedCartelas";
+    const CALLED_NUMBERS_PATH = "games/current/calledNumbers";
     const BINGO_CLAIMS_PATH = "games/current/bingoClaims";
     const TOTAL_CARTELAS = 100;
     const SELECTION_SECONDS = 20;
@@ -274,6 +345,7 @@
     let secondsLeft = SELECTION_SECONDS;
     let timerInterval = null;
     let claimSubmitted = false;
+    let calledNumbersList = [];
 
     const gridEl = document.getElementById("cartela-grid");
     const statusEl = document.getElementById("status-msg");
@@ -286,7 +358,67 @@
     const bingoGameScreenEl = document.getElementById("bingo-game-screen");
 
     // ==========================================
-    // 2. DETERMINISTIC 5x5 BINGO CARD GENERATOR
+    // 2. CALLED NUMBERS DISPLAY & FIREBASE SYNC
+    // ==========================================
+    function formatBingoLetter(num) {
+      const n = Number(num);
+      if (n >= 1 && n <= 15) return `B-${n}`;
+      if (n >= 16 && n <= 30) return `I-${n}`;
+      if (n >= 31 && n <= 45) return `N-${n}`;
+      if (n >= 46 && n <= 60) return `G-${n}`;
+      if (n >= 61 && n <= 75) return `O-${n}`;
+      return String(num);
+    }
+
+    function renderCalledNumbersUI() {
+      const listEl = document.getElementById("called-numbers-list");
+      const latestEl = document.getElementById("latest-called-display");
+      const countEl = document.getElementById("called-count-badge");
+
+      if (!listEl || !latestEl || !countEl) return;
+
+      countEl.textContent = `${calledNumbersList.length} / 75`;
+
+      if (calledNumbersList.length === 0) {
+        latestEl.textContent = "Latest: —";
+        listEl.innerHTML = `<span class="game-note">No numbers called yet.</span>`;
+        return;
+      }
+
+      const latestNum = calledNumbersList[calledNumbersList.length - 1];
+      latestEl.textContent = `Latest: ${formatBingoLetter(latestNum)}`;
+
+      const reversed = [...calledNumbersList].reverse();
+      listEl.innerHTML = reversed
+        .map((num, idx) => {
+          const cls = idx === 0 ? "called-chip latest" : "called-chip";
+          return `<span class="${cls}">${formatBingoLetter(num)}</span>`;
+        })
+        .join("");
+    }
+
+    function listenToCalledNumbers() {
+      const calledRef = db.ref(CALLED_NUMBERS_PATH);
+
+      calledRef.on("value", (snapshot) => {
+        const val = snapshot.val();
+        if (!val) {
+          calledNumbersList = [];
+          renderCalledNumbersUI();
+          return;
+        }
+
+        const rawItems = Array.isArray(val) ? val : Object.values(val);
+        calledNumbersList = rawItems
+          .map((item) => (typeof item === "object" && item !== null ? item.number : item))
+          .filter((n) => n !== null && n !== undefined && n !== "");
+
+        renderCalledNumbersUI();
+      });
+    }
+
+    // ==========================================
+    // 3. DETERMINISTIC 5x5 BINGO CARD GENERATOR
     // ==========================================
     function seededRandom(seed) {
       let state = seed % 2147483647;
@@ -333,7 +465,7 @@
     }
 
     // ==========================================
-    // 3. BINGO LINE VERIFICATION & CLAIM
+    // 4. BINGO LINE VERIFICATION & CLAIM
     // ==========================================
     function isCellMarked(bingoGridEl, rowIndex, colIndex) {
       const index = rowIndex * 5 + colIndex;
@@ -393,7 +525,7 @@
     }
 
     // ==========================================
-    // 4. CARTELA SELECTION & SCREEN TRANSITION
+    // 5. CARTELA SELECTION & SCREEN TRANSITION
     // ==========================================
     function buildCartelaGrid(total = TOTAL_CARTELAS) {
       gridEl.innerHTML = "";
@@ -419,6 +551,7 @@
       clearInterval(timerInterval);
       selectedCartelaNum = null;
       claimSubmitted = false;
+      calledNumbersList = [];
       timerBoxEl.classList.remove("urgent");
 
       gridEl.querySelectorAll(".cartela-btn.taken-hidden").forEach((btn) => {
@@ -428,12 +561,15 @@
       myCartelaDisplayEl.textContent = "None selected";
       activeCartelaNumberEl.textContent = "None selected";
       statusEl.textContent = "";
+      renderCalledNumbersUI();
       bingoGameScreenEl.style.display = "none";
       selectionScreenEl.style.display = "block";
       startSelectionTimer(SELECTION_SECONDS);
     }
 
     function renderActiveBingoCartela() {
+      renderCalledNumbersUI();
+
       if (!selectedCartelaNum) {
         activeCartelaNumberEl.textContent = "None selected";
         activeBingoCardEl.innerHTML = `
@@ -467,14 +603,12 @@
         <div id="bingo-result-msg" class="game-note">Tap numbers manually to mark, then press BINGO!</div>
       `;
 
-      // Manual tap-to-mark / unmark
       activeBingoCardEl.querySelectorAll(".bingo-cell:not(.free-cell)").forEach((cell) => {
         cell.addEventListener("click", () => {
           cell.classList.toggle("marked");
         });
       });
 
-      // BINGO! button handler
       const claimBtn = document.getElementById("claim-bingo-btn");
       const resultEl = document.getElementById("bingo-result-msg");
       const bingoGridEl = document.getElementById("bingo-5x5-grid");
@@ -522,7 +656,7 @@
     }
 
     // ==========================================
-    // 5. FIREBASE TRANSACTION & REAL-TIME SYNC
+    // 6. FIREBASE TRANSACTION & REAL-TIME SYNC
     // ==========================================
     function selectCartela(cartelaNum) {
       if (secondsLeft <= 0) {
@@ -586,10 +720,11 @@
     }
 
     // ==========================================
-    // 6. INITIALIZE APP
+    // 7. INITIALIZE APP
     // ==========================================
     buildCartelaGrid(TOTAL_CARTELAS);
     listenToSelectedCartelas();
+    listenToCalledNumbers();
     startSelectionTimer(SELECTION_SECONDS);
   </script>
 </body>
