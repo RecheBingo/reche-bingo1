@@ -416,14 +416,16 @@
       border: 1px solid var(--surface-2);
       font-weight: 700;
       font-size: 0.98rem;
-      cursor: pointer;
       user-select: none;
+      transition: transform 0.15s ease, background 0.15s ease;
     }
 
     .bingo-cell.marked {
       background: var(--marked);
       color: #0f172a;
       border-color: var(--marked);
+      box-shadow: 0 0 10px rgba(234, 179, 8, 0.55);
+      transform: scale(1.03);
     }
 
     .bingo-cell.free-cell {
@@ -839,7 +841,7 @@
     }
 
     // ==========================================
-    // CALLED NUMBERS (1 - 75) & FIREBASE SYNC
+    // CALLED NUMBERS (1 - 75) & AUTO-MARK/WIN
     // ==========================================
     function formatBingoLetter(num) {
       const n = Number(num);
@@ -849,6 +851,17 @@
       if (n >= 46 && n <= 60) return `G-${n}`;
       if (n >= 61 && n <= 75) return `O-${n}`;
       return String(num);
+    }
+
+    function autoMarkCalledNumbersOnBoards() {
+      const calledSet = new Set(calledNumbersList.map((n) => Number(n)));
+      activeBingoCardEl.querySelectorAll(".bingo-cell:not(.free-cell)").forEach((cell) => {
+        const num = Number(cell.dataset.num);
+        if (calledSet.has(num)) {
+          cell.classList.add("marked");
+        }
+      });
+      checkAndAutoClaimBingo();
     }
 
     function renderCalledNumbersUI() {
@@ -965,6 +978,7 @@
           .map((item) => (typeof item === "object" && item !== null ? item.number : item))
           .filter((n) => n !== null && n !== undefined && n !== "");
         renderCalledNumbersUI();
+        autoMarkCalledNumbersOnBoards();
       });
     }
 
@@ -1019,8 +1033,8 @@
 
       const renderBanner = () => {
         bannerEl.innerHTML = `
-          <div style="margin-bottom:12px; padding:12px; border-radius:12px; background:#14532d; color:#dcfce7; font-weight:700;">
-            ${winInfoText} — Next round starting in ${left}s...
+          <div style="margin-bottom:12px; padding:12px; border-radius:12px; background:#14532d; color:#dcfce7; font-weight:800;">
+            BINGO! ${winInfoText} — Next round starting in ${left}s...
           </div>
           <button type="button" id="next-round-now-btn" class="bingo-claim-btn" style="margin-top:0; margin-bottom:12px; background:#2563eb;">
             Next Round Now
@@ -1051,7 +1065,7 @@
       db.ref(GAME_STATUS_PATH).on("value", (snap) => {
         const st = snap.val();
         if (st === "win" || st === "ended") {
-          triggerWinAndMoveToNextRound("WIN! Round finished");
+          triggerWinAndMoveToNextRound("Round finished");
         } else if (st === "active") {
           clearNextRoundCountdown();
           isGameEnded = false;
@@ -1062,7 +1076,7 @@
     }
 
     // ==========================================
-    // DETERMINISTIC 5x5 BINGO CARD & CLAIM
+    // DETERMINISTIC 5x5 BINGO CARD & AUTO-WIN
     // ==========================================
     function seededRandom(seed) {
       let state = seed % 2147483647;
@@ -1142,7 +1156,7 @@
       if (claimSubmitted) return;
       claimSubmitted = true;
 
-      const winText = `WIN! Cartela #${cartelaNum} (${winLine})`;
+      const winText = `Cartela #${cartelaNum} (${winLine})`;
 
       if (db) {
         db.ref(BINGO_CLAIMS_PATH).push().set({
@@ -1157,6 +1171,21 @@
       }
 
       triggerWinAndMoveToNextRound(winText);
+    }
+
+    function checkAndAutoClaimBingo() {
+      if (isGameEnded || claimSubmitted) return;
+      const boards = activeBingoCardEl.querySelectorAll(".bingo-board-wrap[data-cartela-board]");
+      for (const board of boards) {
+        const cartelaNum = board.dataset.cartelaBoard;
+        const grid = board.querySelector(".bingo-grid");
+        if (!grid) continue;
+        const winLine = checkWinningLine(grid);
+        if (winLine) {
+          submitBingoClaim(cartelaNum, winLine);
+          break;
+        }
+      }
     }
 
     // ==========================================
@@ -1251,7 +1280,7 @@
                 ${cellsHtml}
               </div>
               <button type="button" class="bingo-claim-btn" data-claim-cartela="${cartelaNum}" data-grid-id="bingo-5x5-grid-${idx}">BINGO! (#${cartelaNum})</button>
-              <div class="game-note" id="bingo-result-msg-${idx}">Tap numbers manually to mark, then press BINGO!</div>
+              <div class="game-note" id="bingo-result-msg-${idx}">Numbers light up automatically when called — BINGO triggers automatically when a line completes!</div>
             </div>
           `;
         })
@@ -1261,6 +1290,7 @@
         cell.addEventListener("click", () => {
           if (isGameEnded) return;
           cell.classList.toggle("marked");
+          checkAndAutoClaimBingo();
         });
       });
 
@@ -1277,10 +1307,12 @@
             claimBtn.disabled = true;
             submitBingoClaim(cartelaNum, winLine);
           } else if (resultEl) {
-            resultEl.textContent = "Not a complete Bingo line yet — keep marking!";
+            resultEl.textContent = "Not a complete Bingo line yet — keep waiting for called numbers!";
           }
         });
       });
+
+      autoMarkCalledNumbersOnBoards();
     }
 
     function switchToBingoCartela() {
@@ -1376,42 +1408,3 @@
     function listenToSelectedCartelas() {
       if (!db) return;
       const selectedRef = db.ref(SELECTED_CARTELAS_PATH);
-      selectedRef.on("child_added", (snapshot) => {
-        const cartelaNum = snapshot.key;
-        const val = snapshot.val();
-        if (cartelaNum) {
-          hideCartelaFromScreen(cartelaNum);
-          if (val && String(val.userId) === currentUserId && !selectedCartelaNums.includes(cartelaNum)) {
-            selectedCartelaNums.push(cartelaNum);
-            updateMyCartelaDisplay();
-          }
-        }
-      });
-
-      selectedRef.on("value", (snapshot) => {
-        if (!snapshot.exists() && !isGameEnded) resetRoundUI();
-      });
-    }
-
-    // ==========================================
-    // INITIALIZE APP
-    // ==========================================
-    function safeRun(fn, label = "") {
-      try {
-        fn();
-      } catch (err) {
-        if (statusEl) statusEl.textContent = `${label} error: ${err.message}`;
-      }
-    }
-
-    safeRun(initTelegramAndFirebase, "Init");
-    safeRun(bindCallerButtons, "Caller");
-    safeRun(() => buildCartelaGrid(TOTAL_CARTELAS), "Grid");
-    safeRun(listenToUserWalletAndTransactions, "Wallet");
-    safeRun(listenToSelectedCartelas, "Cartelas");
-    safeRun(listenToCalledNumbers, "Called");
-    safeRun(listenToGameStatus, "Status");
-    safeRun(() => startSelectionTimer(SELECTION_SECONDS), "Timer");
-  </script>
-</body>
-</html>
