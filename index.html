@@ -986,4 +986,581 @@
       const newRoundBtn = document.getElementById("new-round-btn");
 
       if (callOneBtn) {
-        callOneBtn.onclick = () =>
+        callOneBtn.onclick = () => callNextRandomNumber1To75();
+      }
+
+      if (autoCallBtn) {
+        autoCallBtn.onclick = () => {
+          if (!isAdminUnlocked || isGameEnded) return;
+          if (autoCallTimer) {
+            clearInterval(autoCallTimer);
+            autoCallTimer = null;
+            autoCallBtn.textContent = "Auto Call: OFF";
+          } else {
+            autoCallBtn.textContent = "Auto Call: ON";
+            autoCallTimer = setInterval(() => {
+              if (isGameEnded) {
+                clearInterval(autoCallTimer);
+                autoCallTimer = null;
+                autoCallBtn.textContent = "Auto Call: OFF";
+                return;
+              }
+              const drawn = callNextRandomNumber1To75();
+              if (!drawn) {
+                clearInterval(autoCallTimer);
+                autoCallTimer = null;
+                autoCallBtn.textContent = "Auto Call: OFF";
+              }
+            }, 3000);
+          }
+        };
+      }
+
+      if (clearCallsBtn) {
+        clearCallsBtn.onclick = () => {
+          if (!isAdminUnlocked || !db) return;
+          if (autoCallTimer) {
+            clearInterval(autoCallTimer);
+            autoCallTimer = null;
+            if (autoCallBtn) autoCallBtn.textContent = "Auto Call: OFF";
+          }
+          db.ref(CALLED_NUMBERS_PATH).remove();
+        };
+      }
+
+      if (newRoundBtn) {
+        newRoundBtn.onclick = () => {
+          if (!isAdminUnlocked) return;
+          startNextRoundNow();
+        };
+      }
+    }
+
+    function listenToCalledNumbers() {
+      if (!db) return;
+      db.ref(CALLED_NUMBERS_PATH).on("value", (snapshot) => {
+        const val = snapshot.val();
+        if (!val) {
+          calledNumbersList = [];
+          renderCalledNumbersUI();
+          return;
+        }
+        const rawItems = Array.isArray(val) ? val : Object.values(val);
+        calledNumbersList = rawItems
+          .map((item) => (typeof item === "object" && item !== null ? item.number : item))
+          .filter((n) => n !== null && n !== undefined && n !== "");
+        renderCalledNumbersUI();
+        autoMarkCalledNumbersOnBoards();
+      });
+    }
+
+    // ==========================================
+    // WIN -> AUTO BALANCE CREDIT -> 20s NEXT ROUND
+    // ==========================================
+    function clearNextRoundCountdown() {
+      if (nextRoundCountdownTimer) {
+        clearInterval(nextRoundCountdownTimer);
+        nextRoundCountdownTimer = null;
+      }
+    }
+
+    function startNextRoundNow() {
+      clearNextRoundCountdown();
+      isGameEnded = false;
+
+      if (db) {
+        db.ref(CALLED_NUMBERS_PATH).remove();
+        db.ref(SELECTED_CARTELAS_PATH).remove();
+        db.ref(GAME_STATUS_PATH).set("active");
+      }
+
+      resetRoundUI();
+    }
+
+    function triggerWinAndMoveToNextRound(winInfoText) {
+      if (isGameEnded) return;
+      isGameEnded = true;
+
+      if (autoCallTimer) {
+        clearInterval(autoCallTimer);
+        autoCallTimer = null;
+        const autoCallBtn = document.getElementById("auto-call-btn");
+        if (autoCallBtn) autoCallBtn.textContent = "Auto Call: OFF";
+      }
+
+      const callOneBtn = document.getElementById("call-one-btn");
+      if (callOneBtn) callOneBtn.disabled = true;
+
+      activeBingoCardEl.querySelectorAll(".bingo-claim-btn").forEach((btn) => {
+        btn.disabled = true;
+      });
+
+      let left = NEXT_ROUND_DELAY_SECONDS;
+      let bannerEl = document.getElementById("win-next-round-banner");
+      if (!bannerEl) {
+        bannerEl = document.createElement("div");
+        bannerEl.id = "win-next-round-banner";
+        activeBingoCardEl.prepend(bannerEl);
+      }
+
+      const renderBanner = () => {
+        bannerEl.innerHTML = `
+          <div style="margin-bottom:12px; padding:12px; border-radius:12px; background:#14532d; color:#dcfce7; font-weight:800;">
+            BINGO! ${winInfoText} — Next round starting in ${left}s...
+          </div>
+          <button type="button" id="next-round-now-btn" class="bingo-claim-btn" style="margin-top:0; margin-bottom:12px; background:#2563eb;">
+            Next Round Now
+          </button>
+        `;
+
+        const nextBtn = document.getElementById("next-round-now-btn");
+        if (nextBtn) {
+          nextBtn.onclick = () => startNextRoundNow();
+        }
+      };
+
+      renderBanner();
+      clearNextRoundCountdown();
+
+      nextRoundCountdownTimer = setInterval(() => {
+        left -= 1;
+        if (left <= 0) {
+          startNextRoundNow();
+        } else {
+          renderBanner();
+        }
+      }, 1000);
+    }
+
+    function listenToGameStatus() {
+      if (!db) return;
+      db.ref(GAME_STATUS_PATH).on("value", (snap) => {
+        const st = snap.val();
+        if (st === "win" || st === "ended") {
+          triggerWinAndMoveToNextRound("Round finished");
+        } else if (st === "active") {
+          clearNextRoundCountdown();
+          isGameEnded = false;
+          const callOneBtn = document.getElementById("call-one-btn");
+          if (callOneBtn) callOneBtn.disabled = false;
+        }
+      });
+    }
+
+    // ==========================================
+    // DETERMINISTIC 5x5 BINGO CARD & AUTO-WIN
+    // ==========================================
+    function seededRandom(seed) {
+      let state = seed % 2147483647;
+      if (state <= 0) state += 2147483646;
+      return function () {
+        state = (state * 16807) % 2147483647;
+        return (state - 1) / 2147483646;
+      };
+    }
+
+    function pickColumnNumbers(min, max, count, rng) {
+      const pool = [];
+      for (let n = min; n <= max; n++) pool.push(n);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool.slice(0, count);
+    }
+
+    function generateCartelaGridData(cartelaNum) {
+      const rng = seededRandom(Number(cartelaNum) * 9973 + 131);
+      const cols = [
+        pickColumnNumbers(1, 15, 5, rng),
+        pickColumnNumbers(16, 30, 5, rng),
+        pickColumnNumbers(31, 45, 5, rng),
+        pickColumnNumbers(46, 60, 5, rng),
+        pickColumnNumbers(61, 75, 5, rng)
+      ];
+
+      const rows = [];
+      for (let r = 0; r < 5; r++) {
+        const row = [];
+        for (let c = 0; c < 5; c++) {
+          row.push(r === 2 && c === 2 ? "FREE" : cols[c][r]);
+        }
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function isCellMarked(bingoGridEl, rowIndex, colIndex) {
+      const cell = bingoGridEl.children[rowIndex * 5 + colIndex];
+      return Boolean(cell && cell.classList.contains("marked"));
+    }
+
+    function checkWinningLine(bingoGridEl) {
+      for (let r = 0; r < 5; r++) {
+        let rowWin = true;
+        for (let c = 0; c < 5; c++) {
+          if (!isCellMarked(bingoGridEl, r, c)) { rowWin = false; break; }
+        }
+        if (rowWin) return `Row ${r + 1}`;
+      }
+
+      const letters = ["B", "I", "N", "G", "O"];
+      for (let c = 0; c < 5; c++) {
+        let colWin = true;
+        for (let r = 0; r < 5; r++) {
+          if (!isCellMarked(bingoGridEl, r, c)) { colWin = false; break; }
+        }
+        if (colWin) return `Column ${letters[c]}`;
+      }
+
+      let diag1Win = true;
+      let diag2Win = true;
+      for (let i = 0; i < 5; i++) {
+        if (!isCellMarked(bingoGridEl, i, i)) diag1Win = false;
+        if (!isCellMarked(bingoGridEl, i, 4 - i)) diag2Win = false;
+      }
+      if (diag1Win) return "Main Diagonal";
+      if (diag2Win) return "Opposite Diagonal";
+      return null;
+    }
+
+    function awardWinnerBalance(cartelaNum, winLine, prizeAmount) {
+      if (!db || prizeAmount <= 0) return;
+
+      const userBalRef = db.ref(`users/${currentUserId}/balance`);
+      userBalRef.transaction((curr) => {
+        return Number((Number(curr || 0) + prizeAmount).toFixed(2));
+      }, (err, committed) => {
+        if (!err && committed) {
+          db.ref("payouts").push().set({
+            userId: currentUserId,
+            username: tgUser && tgUser.username ? tgUser.username : "",
+            cartelaNumber: cartelaNum,
+            line: winLine,
+            amount: prizeAmount,
+            timestamp: Date.now()
+          });
+        }
+      });
+    }
+
+    function submitBingoClaim(cartelaNum, winLine) {
+      if (claimSubmitted) return;
+      claimSubmitted = true;
+
+      const prizeAmount = calculateCurrentPrizeBirr();
+      const winText = `Cartela #${cartelaNum} (${winLine}) • Derash +${prizeAmount.toFixed(2)} Birr!`;
+
+      if (db) {
+        db.ref(GAME_STATUS_PATH).transaction((currStatus) => {
+          if (currStatus === "win" || currStatus === "ended") return;
+          return "win";
+        }, (err, committed) => {
+          if (!err && committed) {
+            db.ref(BINGO_CLAIMS_PATH).push().set({
+              userId: currentUserId,
+              username: tgUser && tgUser.username ? tgUser.username : "",
+              cartelaNumber: cartelaNum,
+              line: winLine,
+              prizeAmount: prizeAmount,
+              status: "approved",
+              timestamp: Date.now()
+            });
+            awardWinnerBalance(cartelaNum, winLine, prizeAmount);
+          }
+        });
+      }
+
+      triggerWinAndMoveToNextRound(winText);
+    }
+
+    function checkAndAutoClaimBingo() {
+      if (isGameEnded || claimSubmitted) return;
+      const boards = activeBingoCardEl.querySelectorAll(".bingo-board-wrap[data-cartela-board]");
+      for (const board of boards) {
+        const cartelaNum = board.dataset.cartelaBoard;
+        const grid = board.querySelector(".bingo-grid");
+        if (!grid) continue;
+        const winLine = checkWinningLine(grid);
+        if (winLine) {
+          submitBingoClaim(cartelaNum, winLine);
+          break;
+        }
+      }
+    }
+
+    // ==========================================
+    // CARTELA SELECTION (10 BIRR & MAX 3)
+    // ==========================================
+    function buildCartelaGrid(total = TOTAL_CARTELAS) {
+      try {
+        if (!gridEl) return;
+        const fragment = document.createDocumentFragment();
+        for (let num = 1; num <= total; num++) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cartela-btn";
+          btn.dataset.cartela = String(num);
+          btn.textContent = String(num);
+          btn.addEventListener("click", () => selectCartela(String(num)));
+          fragment.appendChild(btn);
+        }
+        gridEl.innerHTML = "";
+        gridEl.appendChild(fragment);
+      } catch (err) {
+        if (statusEl) statusEl.textContent = "Grid error: " + err.message;
+      }
+    }
+
+    function hideCartelaFromScreen(cartelaNum) {
+      const btn = gridEl ? gridEl.querySelector(`.cartela-btn[data-cartela="${cartelaNum}"]`) : null;
+      if (btn) btn.classList.add("taken-hidden");
+    }
+
+    function resetRoundUI() {
+      clearInterval(timerInterval);
+      clearNextRoundCountdown();
+      selectedCartelaNums = [];
+      totalSelectedCountInRound = 0;
+      activePlayersCountInRound = 0;
+      claimSubmitted = false;
+      isGameEnded = false;
+      calledNumbersList = [];
+      timerBoxEl.classList.remove("urgent");
+
+      const callOneBtn = document.getElementById("call-one-btn");
+      if (callOneBtn) callOneBtn.disabled = false;
+
+      if (gridEl) {
+        gridEl.querySelectorAll(".cartela-btn.taken-hidden").forEach((btn) => {
+          btn.classList.remove("taken-hidden");
+        });
+      }
+
+      updateMyCartelaDisplay();
+      updatePrizePoolDisplay();
+      activeCartelaNumberEl.textContent = "None selected";
+      statusEl.textContent = "";
+      renderCalledNumbersUI();
+      bingoGameScreenEl.style.display = "none";
+      selectionScreenEl.style.display = "block";
+      startSelectionTimer(SELECTION_SECONDS);
+    }
+
+    function renderActiveBingoCartela() {
+      renderCalledNumbersUI();
+      updatePrizePoolDisplay();
+
+      if (!selectedCartelaNums.length) {
+        activeCartelaNumberEl.textContent = "None selected";
+        activeBingoCardEl.innerHTML = `<div class="bingo-board-wrap"><p class="game-note">You did not select a cartela this round — wait for the next round.</p></div>`;
+        return;
+      }
+
+      activeCartelaNumberEl.innerHTML = selectedCartelaNums
+        .map((num) => `<span class="badge">Cartela #${num}</span>`)
+        .join("");
+
+      activeBingoCardEl.innerHTML = selectedCartelaNums
+        .map((cartelaNum, idx) => {
+          const rows = generateCartelaGridData(cartelaNum);
+          let cellsHtml = "";
+          rows.forEach((row) => {
+            row.forEach((val) => {
+              if (val === "FREE") {
+                cellsHtml += `<div class="bingo-cell free-cell marked">FREE</div>`;
+              } else {
+                cellsHtml += `<div class="bingo-cell" data-num="${val}">${val}</div>`;
+              }
+            });
+          });
+
+          return `
+            <div class="bingo-board-wrap" data-cartela-board="${cartelaNum}">
+              <div class="card-top-label">Cartela #${cartelaNum}</div>
+              <div class="bingo-letters">
+                <div>B</div><div>I</div><div>N</div><div>G</div><div>O</div>
+              </div>
+              <div class="bingo-grid" id="bingo-5x5-grid-${idx}">
+                ${cellsHtml}
+              </div>
+              <button type="button" class="bingo-claim-btn" data-claim-cartela="${cartelaNum}" data-grid-id="bingo-5x5-grid-${idx}">BINGO! (#${cartelaNum})</button>
+              <div class="game-note" id="bingo-result-msg-${idx}">Numbers light up automatically when called — BINGO triggers automatically when a line completes!</div>
+            </div>
+          `;
+        })
+        .join("");
+
+      activeBingoCardEl.querySelectorAll(".bingo-cell:not(.free-cell)").forEach((cell) => {
+        cell.addEventListener("click", () => {
+          if (isGameEnded) return;
+          cell.classList.toggle("marked");
+          checkAndAutoClaimBingo();
+        });
+      });
+
+      activeBingoCardEl.querySelectorAll(".bingo-claim-btn").forEach((claimBtn, idx) => {
+        const cartelaNum = claimBtn.dataset.claimCartela;
+        const gridId = claimBtn.dataset.gridId;
+        const resultEl = document.getElementById(`bingo-result-msg-${idx}`);
+        const bingoGridEl = document.getElementById(gridId);
+
+        claimBtn.addEventListener("click", () => {
+          if (isGameEnded) return;
+          const winLine = checkWinningLine(bingoGridEl);
+          if (winLine) {
+            claimBtn.disabled = true;
+            submitBingoClaim(cartelaNum, winLine);
+          } else if (resultEl) {
+            resultEl.textContent = "Not a complete Bingo line yet — keep waiting for called numbers!";
+          }
+        });
+      });
+
+      autoMarkCalledNumbersOnBoards();
+    }
+
+    function switchToBingoCartela() {
+      clearInterval(timerInterval);
+      timerDisplayEl.textContent = "0";
+      timerBoxEl.classList.remove("urgent");
+      selectionScreenEl.style.display = "none";
+      bingoGameScreenEl.style.display = "block";
+      renderActiveBingoCartela();
+    }
+
+    function startSelectionTimer(durationSeconds = SELECTION_SECONDS) {
+      clearInterval(timerInterval);
+      secondsLeft = durationSeconds;
+      timerDisplayEl.textContent = secondsLeft;
+      timerBoxEl.classList.remove("urgent");
+
+      timerInterval = setInterval(() => {
+        secondsLeft -= 1;
+        const safeLeft = Math.max(0, secondsLeft);
+        timerDisplayEl.textContent = safeLeft;
+        if (safeLeft <= 5 && safeLeft > 0) timerBoxEl.classList.add("urgent");
+        if (secondsLeft <= 0) switchToBingoCartela();
+      }, 1000);
+    }
+
+    function selectCartela(cartelaNum) {
+      if (secondsLeft <= 0) {
+        statusEl.textContent = "Selection time has ended.";
+        return;
+      }
+
+      if (selectedCartelaNums.includes(cartelaNum)) {
+        statusEl.textContent = `You already selected Cartela #${cartelaNum}.`;
+        return;
+      }
+
+      if (selectedCartelaNums.length >= MAX_CARTELAS_PER_USER) {
+        statusEl.textContent = `You can select at most ${MAX_CARTELAS_PER_USER} cartelas per round.`;
+        return;
+      }
+
+      if (currentBalance < CARTELA_PRICE_BIRR) {
+        statusEl.textContent = `Insufficient balance. Each cartela costs ${CARTELA_PRICE_BIRR} Birr.`;
+        return;
+      }
+
+      if (!db) return;
+
+      const userBalRef = db.ref(`users/${currentUserId}/balance`);
+      statusEl.textContent = `Selecting Cartela #${cartelaNum} (${CARTELA_PRICE_BIRR} Birr)...`;
+
+      userBalRef.transaction((curr) => {
+        const bal = Number(curr || 0);
+        if (bal < CARTELA_PRICE_BIRR) return;
+        return bal - CARTELA_PRICE_BIRR;
+      }, (balErr, balCommitted) => {
+        if (balErr || !balCommitted) {
+          statusEl.textContent = `Insufficient balance (${CARTELA_PRICE_BIRR} Birr required).`;
+          return;
+        }
+
+        const cartelaRef = db.ref(`${SELECTED_CARTELAS_PATH}/${cartelaNum}`);
+        cartelaRef.transaction(
+          (currentValue) => {
+            if (currentValue !== null) return;
+            return {
+              userId: currentUserId,
+              username: tgUser && tgUser.username ? tgUser.username : "",
+              price: CARTELA_PRICE_BIRR,
+              selectedAt: Date.now()
+            };
+          },
+          (error, committed) => {
+            if (error || !committed) {
+              userBalRef.transaction((curr) => Number(curr || 0) + CARTELA_PRICE_BIRR);
+              hideCartelaFromScreen(cartelaNum);
+              statusEl.textContent = `Cartela #${cartelaNum} was already taken. ${CARTELA_PRICE_BIRR} Birr refunded.`;
+              return;
+            }
+
+            if (!selectedCartelaNums.includes(cartelaNum)) {
+              selectedCartelaNums.push(cartelaNum);
+            }
+            hideCartelaFromScreen(cartelaNum);
+            updateMyCartelaDisplay();
+            statusEl.textContent = `Cartela #${cartelaNum} selected (-${CARTELA_PRICE_BIRR} Birr).`;
+          }
+        );
+      });
+    }
+
+    function listenToSelectedCartelas() {
+      if (!db) return;
+      const selectedRef = db.ref(SELECTED_CARTELAS_PATH);
+      selectedRef.on("child_added", (snapshot) => {
+        const cartelaNum = snapshot.key;
+        const val = snapshot.val();
+        if (cartelaNum) {
+          hideCartelaFromScreen(cartelaNum);
+          if (val && String(val.userId) === currentUserId && !selectedCartelaNums.includes(cartelaNum)) {
+            selectedCartelaNums.push(cartelaNum);
+            updateMyCartelaDisplay();
+          }
+        }
+      });
+
+      selectedRef.on("value", (snapshot) => {
+        const val = snapshot.val();
+        const entries = val ? Object.values(val) : [];
+        totalSelectedCountInRound = entries.length;
+
+        const uniqueUsers = new Set();
+        entries.forEach((item) => {
+          if (item && item.userId) uniqueUsers.add(String(item.userId));
+        });
+        activePlayersCountInRound = uniqueUsers.size;
+
+        updatePrizePoolDisplay();
+
+        if (!snapshot.exists() && !isGameEnded) resetRoundUI();
+      });
+    }
+
+    // ==========================================
+    // INITIALIZE APP
+    // ==========================================
+    function safeRun(fn, label = "") {
+      try {
+        fn();
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `${label} error: ${err.message}`;
+      }
+    }
+
+    safeRun(initTelegramAndFirebase, "Init");
+    safeRun(bindCallerButtons, "Caller");
+    safeRun(() => buildCartelaGrid(TOTAL_CARTELAS), "Grid");
+    safeRun(listenToUserWalletAndTransactions, "Wallet");
+    safeRun(listenToSelectedCartelas, "Cartelas");
+    safeRun(listenToCalledNumbers, "Called");
+    safeRun(listenToGameStatus, "Status");
+    safeRun(() => startSelectionTimer(SELECTION_SECONDS), "Timer");
+  </script>
+</body>
+</html>
