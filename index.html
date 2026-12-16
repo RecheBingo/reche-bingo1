@@ -84,7 +84,6 @@
       cursor: pointer;
     }
 
-    /* Wallet / Balance & Actions */
     .wallet-card {
       background: var(--surface);
       border: 1px solid var(--surface-2);
@@ -181,7 +180,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 180px;
+      max-height: 220px;
       overflow-y: auto;
     }
 
@@ -206,7 +205,6 @@
       background: var(--surface-2);
     }
 
-    /* Admin Panel */
     .admin-card {
       background: var(--surface);
       border: 1px solid #f59e0b;
@@ -226,6 +224,35 @@
     .admin-controls-body {
       display: none;
       margin-top: 10px;
+    }
+
+    .admin-tx-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-approve {
+      padding: 5px 9px;
+      border: none;
+      border-radius: 7px;
+      background: var(--success);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-reject {
+      padding: 5px 9px;
+      border: none;
+      border-radius: 7px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .info-box {
@@ -312,7 +339,6 @@
       min-height: 20px;
     }
 
-    /* Called Numbers Box */
     .called-box {
       background: var(--surface);
       border: 1px solid var(--surface-2);
@@ -397,7 +423,6 @@
       color: #ffffff;
     }
 
-    /* 5x5 Bingo Card Styling */
     .bingo-board-wrap {
       background: var(--surface);
       border: 1px solid var(--surface-2);
@@ -510,7 +535,13 @@
         <button type="button" id="clear-calls-btn" class="btn-call secondary">Reset Calls</button>
         <button type="button" id="new-round-btn" class="btn-call secondary">Next Round</button>
       </div>
-      <div class="game-note">24/7 continuous online mode active.</div>
+
+      <div class="payment-info-box" style="margin-top:10px; border-color:#f59e0b;">
+        <div class="payment-info-title" style="color:#fbbf24;">Pending Deposits & Withdrawals</div>
+        <div id="admin-pending-tx-list" class="tx-list">
+          <div class="game-note">No pending requests.</div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -601,7 +632,6 @@
       <span id="active-cartela-number">None selected</span>
     </div>
 
-    <!-- Called Numbers Display (1 - 75) -->
     <div class="called-box">
       <div class="called-header">
         <span>Called Numbers (1–75)</span>
@@ -626,10 +656,10 @@
     const GAME_STATUS_PATH = "games/current/status";
     const TOTAL_CARTELAS = 400;
     const CARTELA_PRICE_BIRR = 10;
-    const WINNER_SHARE = 0.75; // 75% of total pot goes to winner
+    const WINNER_SHARE = 0.75;
     const MAX_CARTELAS_PER_USER = 3;
-    const SELECTION_SECONDS = 30; // 30 seconds cartela selection wait
-    const NEXT_ROUND_DELAY_SECONDS = 15; // transition to next round after BINGO
+    const SELECTION_SECONDS = 30;
+    const NEXT_ROUND_DELAY_SECONDS = 15;
 
     const gridEl = document.getElementById("cartela-grid");
     const statusEl = document.getElementById("status-msg");
@@ -666,6 +696,8 @@
     let depositItems = [];
     let withdrawalItems = [];
     let winItems = [];
+    let allPendingDeposits = [];
+    let allPendingWithdrawals = [];
     let isAdminUnlocked = false;
     let isGameEnded = false;
     let nextRoundCountdownTimer = null;
@@ -712,18 +744,10 @@
 
     function updatePrizePoolDisplay() {
       const derash = calculateCurrentPrizeBirr();
-      if (prizePoolDisplayEl) {
-        prizePoolDisplayEl.textContent = `${derash.toFixed(2)} Birr`;
-      }
-      if (derashBirrDisplayEl) {
-        derashBirrDisplayEl.textContent = `${derash.toFixed(2)} Birr`;
-      }
-      if (playersCountDisplayEl) {
-        playersCountDisplayEl.textContent = `Players: ${activePlayersCountInRound}`;
-      }
-      if (roundCartelasCountDisplayEl) {
-        roundCartelasCountDisplayEl.textContent = `Cartelas: ${Math.max(totalSelectedCountInRound, selectedCartelaNums.length)}`;
-      }
+      if (prizePoolDisplayEl) prizePoolDisplayEl.textContent = `${derash.toFixed(2)} Birr`;
+      if (derashBirrDisplayEl) derashBirrDisplayEl.textContent = `${derash.toFixed(2)} Birr`;
+      if (playersCountDisplayEl) playersCountDisplayEl.textContent = `Players: ${activePlayersCountInRound}`;
+      if (roundCartelasCountDisplayEl) roundCartelasCountDisplayEl.textContent = `Cartelas: ${Math.max(totalSelectedCountInRound, selectedCartelaNums.length)}`;
     }
 
     function updateMyCartelaDisplay() {
@@ -732,15 +756,10 @@
         myCartelaDisplayEl.textContent = `None selected (0/${MAX_CARTELAS_PER_USER})`;
         return;
       }
-      const badges = selectedCartelaNums
-        .map((num) => `<span class="badge">#${num}</span>`)
-        .join("");
+      const badges = selectedCartelaNums.map((num) => `<span class="badge">#${num}</span>`).join("");
       myCartelaDisplayEl.innerHTML = `${badges} <span class="game-note">(${selectedCartelaNums.length}/${MAX_CARTELAS_PER_USER})</span>`;
     }
 
-    // ==========================================
-    // ADMIN PASSWORD & CONTROLS
-    // ==========================================
     const adminCardEl = document.getElementById("admin-card");
     const adminLoginBoxEl = document.getElementById("admin-login-box");
     const adminControlsBodyEl = document.getElementById("admin-controls-body");
@@ -759,14 +778,85 @@
         adminControlsBodyEl.style.display = "block";
         adminPasswordInputEl.value = "";
         adminLoginMsgEl.textContent = "";
+        renderAdminPendingTransactions();
       } else {
         adminLoginMsgEl.textContent = "Incorrect admin password.";
       }
     });
 
-    // ==========================================
-    // BALANCE, DEPOSITS, WITHDRAWALS & TX
-    // ==========================================
+    function renderAdminPendingTransactions() {
+      const box = document.getElementById("admin-pending-tx-list");
+      if (!box || !isAdminUnlocked) return;
+
+      const pendingItems = [
+        ...allPendingDeposits.map((d) => ({ ...d, kind: "deposit" })),
+        ...allPendingWithdrawals.map((w) => ({ ...w, kind: "withdraw" }))
+      ].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+      if (!pendingItems.length) {
+        box.innerHTML = `<div class="game-note">No pending requests.</div>`;
+        return;
+      }
+
+      box.innerHTML = pendingItems.map((item) => {
+        const label = item.kind === "deposit" ? "DEPOSIT" : "WITHDRAW";
+        const detail = item.kind === "deposit"
+          ? `${item.method || "N/A"} • Ref: ${item.reference || "N/A"}`
+          : `${item.method || "N/A"} • Acc: ${item.account || "N/A"}`;
+
+        const approveLabel = item.kind === "deposit" ? "Approve (+Bal)" : "Mark Paid";
+        const rejectLabel = item.kind === "deposit" ? "Reject" : "Reject & Refund";
+
+        return `
+          <div class="tx-item" style="flex-direction:column; align-items:stretch;">
+            <div style="display:flex; justify-content:space-between; gap:8px;">
+              <div>
+                <strong>${label}</strong> • <strong>${Number(item.amount || 0).toFixed(2)} Birr</strong><br/>
+                <span class="game-note" style="margin:0;">User: ${item.userId} | ${detail}</span>
+              </div>
+              <span class="tx-status">pending</span>
+            </div>
+            <div class="admin-tx-actions">
+              <button type="button" class="btn-approve" onclick="adminProcessTx('${item.kind}', '${item.id}', 'approve')">${approveLabel}</button>
+              <button type="button" class="btn-reject" onclick="adminProcessTx('${item.kind}', '${item.id}', 'reject')">${rejectLabel}</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.adminProcessTx = function (kind, id, decision) {
+      if (!isAdminUnlocked || !db) return;
+
+      if (kind === "deposit") {
+        db.ref(`deposits/${id}`).once("value", (snap) => {
+          const item = snap.val();
+          if (!item || item.status !== "pending") return;
+
+          if (decision === "approve") {
+            const amt = Number(item.amount || 0);
+            db.ref(`users/${item.userId}/balance`).transaction((curr) => Number((Number(curr || 0) + amt).toFixed(2)));
+            db.ref(`deposits/${id}`).update({ status: "approved", processedAt: Date.now() });
+          } else {
+            db.ref(`deposits/${id}`).update({ status: "rejected", processedAt: Date.now() });
+          }
+        });
+      } else if (kind === "withdraw") {
+        db.ref(`withdrawals/${id}`).once("value", (snap) => {
+          const item = snap.val();
+          if (!item || item.status !== "pending") return;
+
+          if (decision === "approve") {
+            db.ref(`withdrawals/${id}`).update({ status: "approved", processedAt: Date.now() });
+          } else {
+            const amt = Number(item.amount || 0);
+            db.ref(`users/${item.userId}/balance`).transaction((curr) => Number((Number(curr || 0) + amt).toFixed(2)));
+            db.ref(`withdrawals/${id}`).update({ status: "rejected", processedAt: Date.now() });
+          }
+        });
+      }
+    };
+
     function openPanel(panelId) {
       ["deposit-panel", "withdraw-panel", "tx-panel"].forEach((id) => {
         const el = document.getElementById(id);
@@ -895,16 +985,22 @@
         balanceDisplayEl.textContent = `${currentBalance.toFixed(2)} Birr`;
       });
 
-      db.ref("deposits").orderByChild("userId").equalTo(currentUserId).on("value", (snap) => {
+      db.ref("deposits").on("value", (snap) => {
         const val = snap.val() || {};
-        depositItems = Object.entries(val).map(([id, item]) => ({ id, ...item }));
+        const all = Object.entries(val).map(([id, item]) => ({ id, ...item }));
+        depositItems = all.filter((d) => String(d.userId) === currentUserId);
+        allPendingDeposits = all.filter((d) => d.status === "pending");
         renderTransactionsList();
+        renderAdminPendingTransactions();
       });
 
-      db.ref("withdrawals").orderByChild("userId").equalTo(currentUserId).on("value", (snap) => {
+      db.ref("withdrawals").on("value", (snap) => {
         const val = snap.val() || {};
-        withdrawalItems = Object.entries(val).map(([id, item]) => ({ id, ...item }));
+        const all = Object.entries(val).map(([id, item]) => ({ id, ...item }));
+        withdrawalItems = all.filter((w) => String(w.userId) === currentUserId);
+        allPendingWithdrawals = all.filter((w) => w.status === "pending");
         renderTransactionsList();
+        renderAdminPendingTransactions();
       });
 
       db.ref("payouts").orderByChild("userId").equalTo(currentUserId).on("value", (snap) => {
@@ -914,9 +1010,6 @@
       });
     }
 
-    // ==========================================
-    // CALLED NUMBERS (1 - 75) & 24/7 AUTO CALL
-    // ==========================================
     function formatBingoLetter(num) {
       const n = Number(num);
       if (n >= 1 && n <= 15) return `B-${n}`;
@@ -1012,20 +1105,15 @@
       const clearCallsBtn = document.getElementById("clear-calls-btn");
       const newRoundBtn = document.getElementById("new-round-btn");
 
-      if (callOneBtn) {
-        callOneBtn.onclick = () => callNextRandomNumber1To75(false);
-      }
+      if (callOneBtn) callOneBtn.onclick = () => callNextRandomNumber1To75(false);
 
       if (autoCallBtn) {
         autoCallBtn.onclick = () => {
           if (!isAdminUnlocked) return;
           isAutoCallEnabled = !isAutoCallEnabled;
           autoCallBtn.textContent = isAutoCallEnabled ? "24/7 Auto: ON" : "24/7 Auto: OFF";
-          if (isAutoCallEnabled && isInCallingPhase && !isGameEnded) {
-            start24x7AutoCallLoop();
-          } else {
-            stopAutoCallLoop();
-          }
+          if (isAutoCallEnabled && isInCallingPhase && !isGameEnded) start24x7AutoCallLoop();
+          else stopAutoCallLoop();
         };
       }
 
@@ -1034,9 +1122,7 @@
           if (!isAdminUnlocked || !db) return;
           stopAutoCallLoop();
           db.ref(CALLED_NUMBERS_PATH).remove();
-          if (isAutoCallEnabled && isInCallingPhase && !isGameEnded) {
-            start24x7AutoCallLoop();
-          }
+          if (isAutoCallEnabled && isInCallingPhase && !isGameEnded) start24x7AutoCallLoop();
         };
       }
 
@@ -1066,9 +1152,6 @@
       });
     }
 
-    // ==========================================
-    // WIN -> BALANCE CREDIT -> NEXT ROUND
-    // ==========================================
     function clearNextRoundCountdown() {
       if (nextRoundCountdownTimer) {
         clearInterval(nextRoundCountdownTimer);
@@ -1123,9 +1206,7 @@
         `;
 
         const nextBtn = document.getElementById("next-round-now-btn");
-        if (nextBtn) {
-          nextBtn.onclick = () => startNextRoundNow();
-        }
+        if (nextBtn) nextBtn.onclick = () => startNextRoundNow();
       };
 
       renderBanner();
@@ -1133,11 +1214,8 @@
 
       nextRoundCountdownTimer = setInterval(() => {
         left -= 1;
-        if (left <= 0) {
-          startNextRoundNow();
-        } else {
-          renderBanner();
-        }
+        if (left <= 0) startNextRoundNow();
+        else renderBanner();
       }, 1000);
     }
 
@@ -1152,16 +1230,11 @@
           isGameEnded = false;
           const callOneBtn = document.getElementById("call-one-btn");
           if (callOneBtn) callOneBtn.disabled = false;
-          if (isInCallingPhase && isAutoCallEnabled) {
-            start24x7AutoCallLoop();
-          }
+          if (isInCallingPhase && isAutoCallEnabled) start24x7AutoCallLoop();
         }
       });
     }
 
-    // ==========================================
-    // DETERMINISTIC 5x5 BINGO CARD & AUTO-WIN
-    // ==========================================
     function seededRandom(seed) {
       let state = seed % 2147483647;
       if (state <= 0) state += 2147483646;
@@ -1240,9 +1313,7 @@
       if (!db || prizeAmount <= 0) return;
 
       const userBalRef = db.ref(`users/${currentUserId}/balance`);
-      userBalRef.transaction((curr) => {
-        return Number((Number(curr || 0) + prizeAmount).toFixed(2));
-      }, (err, committed) => {
+      userBalRef.transaction((curr) => Number((Number(curr || 0) + prizeAmount).toFixed(2)), (err, committed) => {
         if (!err && committed) {
           db.ref("payouts").push().set({
             userId: currentUserId,
@@ -1301,9 +1372,6 @@
       }
     }
 
-    // ==========================================
-    // CARTELA SELECTION (10 BIRR, MAX 3, 30s)
-    // ==========================================
     function buildCartelaGrid(total = TOTAL_CARTELAS) {
       try {
         if (!gridEl) return;
@@ -1346,9 +1414,7 @@
       if (callOneBtn) callOneBtn.disabled = false;
 
       if (gridEl) {
-        gridEl.querySelectorAll(".cartela-btn.taken-hidden").forEach((btn) => {
-          btn.classList.remove("taken-hidden");
-        });
+        gridEl.querySelectorAll(".cartela-btn.taken-hidden").forEach((btn) => btn.classList.remove("taken-hidden"));
       }
 
       updateMyCartelaDisplay();
@@ -1371,9 +1437,7 @@
         return;
       }
 
-      activeCartelaNumberEl.innerHTML = selectedCartelaNums
-        .map((num) => `<span class="badge">Cartela #${num}</span>`)
-        .join("");
+      activeCartelaNumberEl.innerHTML = selectedCartelaNums.map((num) => `<span class="badge">Cartela #${num}</span>`).join("");
 
       activeBingoCardEl.innerHTML = selectedCartelaNums
         .map((cartelaNum, idx) => {
@@ -1381,11 +1445,8 @@
           let cellsHtml = "";
           rows.forEach((row) => {
             row.forEach((val) => {
-              if (val === "FREE") {
-                cellsHtml += `<div class="bingo-cell free-cell marked">FREE</div>`;
-              } else {
-                cellsHtml += `<div class="bingo-cell" data-num="${val}">${val}</div>`;
-              }
+              if (val === "FREE") cellsHtml += `<div class="bingo-cell free-cell marked">FREE</div>`;
+              else cellsHtml += `<div class="bingo-cell" data-num="${val}">${val}</div>`;
             });
           });
 
@@ -1395,9 +1456,7 @@
               <div class="bingo-letters">
                 <div>B</div><div>I</div><div>N</div><div>G</div><div>O</div>
               </div>
-              <div class="bingo-grid" id="bingo-5x5-grid-${idx}">
-                ${cellsHtml}
-              </div>
+              <div class="bingo-grid" id="bingo-5x5-grid-${idx}">${cellsHtml}</div>
               <button type="button" class="bingo-claim-btn" data-claim-cartela="${cartelaNum}" data-grid-id="bingo-5x5-grid-${idx}">BINGO! (#${cartelaNum})</button>
               <div class="game-note" id="bingo-result-msg-${idx}">Numbers light up automatically when called — BINGO triggers automatically when a line completes!</div>
             </div>
@@ -1442,9 +1501,7 @@
       selectionScreenEl.style.display = "none";
       bingoGameScreenEl.style.display = "block";
       renderActiveBingoCartela();
-      if (isAutoCallEnabled && !isGameEnded) {
-        start24x7AutoCallLoop();
-      }
+      if (isAutoCallEnabled && !isGameEnded) start24x7AutoCallLoop();
     }
 
     function startSelectionTimer(durationSeconds = SELECTION_SECONDS) {
@@ -1518,9 +1575,7 @@
               return;
             }
 
-            if (!selectedCartelaNums.includes(cartelaNum)) {
-              selectedCartelaNums.push(cartelaNum);
-            }
+            if (!selectedCartelaNums.includes(cartelaNum)) selectedCartelaNums.push(cartelaNum);
             hideCartelaFromScreen(cartelaNum);
             updateMyCartelaDisplay();
             statusEl.textContent = `Cartela #${cartelaNum} selected (-${CARTELA_PRICE_BIRR} Birr).`;
@@ -1561,9 +1616,6 @@
       });
     }
 
-    // ==========================================
-    // INITIALIZE APP
-    // ==========================================
     function safeRun(fn, label = "") {
       try {
         fn();
