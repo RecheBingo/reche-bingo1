@@ -250,6 +250,7 @@
       padding: 4px 10px;
       border-radius: 999px;
       font-size: 0.85rem;
+      margin-left: 4px;
     }
 
     #cartela-grid {
@@ -378,6 +379,14 @@
       border: 1px solid var(--surface-2);
       border-radius: 14px;
       padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .card-top-label {
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: #4ade80;
+      font-size: 0.95rem;
     }
 
     .bingo-letters {
@@ -539,8 +548,8 @@
   <!-- Cartela Selection Screen -->
   <div id="selection-screen">
     <div class="info-box">
-      <span>Your Selected Cartela (1–400):</span>
-      <span id="my-cartela-display">None selected</span>
+      <span>10 Birr / Cartela • Max 3 Cartelas:</span>
+      <span id="my-cartela-display">None selected (0/3)</span>
     </div>
 
     <div id="cartela-grid"></div>
@@ -550,7 +559,7 @@
   <!-- Active Bingo Cartela Screen -->
   <div id="bingo-game-screen" style="display: none;">
     <div class="info-box">
-      <span>Active Cartela:</span>
+      <span>Active Cartelas:</span>
       <span id="active-cartela-number">None selected</span>
     </div>
 
@@ -566,7 +575,7 @@
       </div>
     </div>
 
-    <div id="active-bingo-card" class="bingo-board-wrap">
+    <div id="active-bingo-card">
       Game has started — numbers are being called!
     </div>
   </div>
@@ -578,6 +587,8 @@
     const BINGO_CLAIMS_PATH = "games/current/bingoClaims";
     const GAME_STATUS_PATH = "games/current/status";
     const TOTAL_CARTELAS = 400;
+    const CARTELA_PRICE_BIRR = 10;
+    const MAX_CARTELAS_PER_USER = 3;
     const SELECTION_SECONDS = 20;
     const NEXT_ROUND_DELAY_SECONDS = 20;
 
@@ -598,7 +609,7 @@
     let currentUserId = "guest_user";
     let db = null;
 
-    let selectedCartelaNum = null;
+    let selectedCartelaNums = [];
     let secondsLeft = SELECTION_SECONDS;
     let timerInterval = null;
     let claimSubmitted = false;
@@ -644,6 +655,18 @@
           statusEl.textContent = "Firebase init notice: " + err.message;
         }
       }
+    }
+
+    function updateMyCartelaDisplay() {
+      if (!myCartelaDisplayEl) return;
+      if (selectedCartelaNums.length === 0) {
+        myCartelaDisplayEl.textContent = `None selected (0/${MAX_CARTELAS_PER_USER})`;
+        return;
+      }
+      const badges = selectedCartelaNums
+        .map((num) => `<span class="badge">#${num}</span>`)
+        .join("");
+      myCartelaDisplayEl.innerHTML = `${badges} <span class="game-note">(${selectedCartelaNums.length}/${MAX_CARTELAS_PER_USER})</span>`;
     }
 
     // ==========================================
@@ -982,19 +1005,24 @@
       const callOneBtn = document.getElementById("call-one-btn");
       if (callOneBtn) callOneBtn.disabled = true;
 
-      const claimBtn = document.getElementById("claim-bingo-btn");
-      if (claimBtn) claimBtn.disabled = true;
+      activeBingoCardEl.querySelectorAll(".bingo-claim-btn").forEach((btn) => {
+        btn.disabled = true;
+      });
 
-      const resultEl = document.getElementById("bingo-result-msg");
       let left = NEXT_ROUND_DELAY_SECONDS;
+      let bannerEl = document.getElementById("win-next-round-banner");
+      if (!bannerEl) {
+        bannerEl = document.createElement("div");
+        bannerEl.id = "win-next-round-banner";
+        activeBingoCardEl.prepend(bannerEl);
+      }
 
       const renderBanner = () => {
-        if (!resultEl) return;
-        resultEl.innerHTML = `
-          <div style="margin-top:8px; padding:10px; border-radius:10px; background:#14532d; color:#dcfce7; font-weight:700;">
+        bannerEl.innerHTML = `
+          <div style="margin-bottom:12px; padding:12px; border-radius:12px; background:#14532d; color:#dcfce7; font-weight:700;">
             ${winInfoText} — Next round starting in ${left}s...
           </div>
-          <button type="button" id="next-round-now-btn" class="bingo-claim-btn" style="margin-top:8px; background:#2563eb;">
+          <button type="button" id="next-round-now-btn" class="bingo-claim-btn" style="margin-top:0; margin-bottom:12px; background:#2563eb;">
             Next Round Now
           </button>
         `;
@@ -1110,17 +1138,17 @@
       return null;
     }
 
-    function submitBingoClaim(winLine) {
-      if (!selectedCartelaNum || claimSubmitted) return;
+    function submitBingoClaim(cartelaNum, winLine) {
+      if (claimSubmitted) return;
       claimSubmitted = true;
 
-      const winText = `WIN! Cartela #${selectedCartelaNum} (${winLine})`;
+      const winText = `WIN! Cartela #${cartelaNum} (${winLine})`;
 
       if (db) {
         db.ref(BINGO_CLAIMS_PATH).push().set({
           userId: currentUserId,
           username: tgUser && tgUser.username ? tgUser.username : "",
-          cartelaNumber: selectedCartelaNum,
+          cartelaNumber: cartelaNum,
           line: winLine,
           status: "pending",
           timestamp: Date.now()
@@ -1132,19 +1160,25 @@
     }
 
     // ==========================================
-    // CARTELA SELECTION & SCREEN TRANSITION
+    // CARTELA SELECTION (10 BIRR & MAX 3)
     // ==========================================
     function buildCartelaGrid(total = TOTAL_CARTELAS) {
-      if (!gridEl) return;
-      gridEl.innerHTML = "";
-      for (let num = 1; num <= total; num++) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "cartela-btn";
-        btn.dataset.cartela = String(num);
-        btn.textContent = String(num);
-        btn.addEventListener("click", () => selectCartela(String(num)));
-        gridEl.appendChild(btn);
+      try {
+        if (!gridEl) return;
+        const fragment = document.createDocumentFragment();
+        for (let num = 1; num <= total; num++) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cartela-btn";
+          btn.dataset.cartela = String(num);
+          btn.textContent = String(num);
+          btn.addEventListener("click", () => selectCartela(String(num)));
+          fragment.appendChild(btn);
+        }
+        gridEl.innerHTML = "";
+        gridEl.appendChild(fragment);
+      } catch (err) {
+        if (statusEl) statusEl.textContent = "Grid error: " + err.message;
       }
     }
 
@@ -1156,7 +1190,7 @@
     function resetRoundUI() {
       clearInterval(timerInterval);
       clearNextRoundCountdown();
-      selectedCartelaNum = null;
+      selectedCartelaNums = [];
       claimSubmitted = false;
       isGameEnded = false;
       calledNumbersList = [];
@@ -1171,7 +1205,7 @@
         });
       }
 
-      myCartelaDisplayEl.textContent = "None selected";
+      updateMyCartelaDisplay();
       activeCartelaNumberEl.textContent = "None selected";
       statusEl.textContent = "";
       renderCalledNumbersUI();
@@ -1183,36 +1217,45 @@
     function renderActiveBingoCartela() {
       renderCalledNumbersUI();
 
-      if (!selectedCartelaNum) {
+      if (!selectedCartelaNums.length) {
         activeCartelaNumberEl.textContent = "None selected";
-        activeBingoCardEl.innerHTML = `<p class="game-note">You did not select a cartela this round — wait for the next round.</p>`;
+        activeBingoCardEl.innerHTML = `<div class="bingo-board-wrap"><p class="game-note">You did not select a cartela this round — wait for the next round.</p></div>`;
         return;
       }
 
-      activeCartelaNumberEl.innerHTML = `<span class="badge">Cartela #${selectedCartelaNum}</span>`;
-      const rows = generateCartelaGridData(selectedCartelaNum);
+      activeCartelaNumberEl.innerHTML = selectedCartelaNums
+        .map((num) => `<span class="badge">Cartela #${num}</span>`)
+        .join("");
 
-      let cellsHtml = "";
-      rows.forEach((row) => {
-        row.forEach((val) => {
-          if (val === "FREE") {
-            cellsHtml += `<div class="bingo-cell free-cell marked">FREE</div>`;
-          } else {
-            cellsHtml += `<div class="bingo-cell" data-num="${val}">${val}</div>`;
-          }
-        });
-      });
+      activeBingoCardEl.innerHTML = selectedCartelaNums
+        .map((cartelaNum, idx) => {
+          const rows = generateCartelaGridData(cartelaNum);
+          let cellsHtml = "";
+          rows.forEach((row) => {
+            row.forEach((val) => {
+              if (val === "FREE") {
+                cellsHtml += `<div class="bingo-cell free-cell marked">FREE</div>`;
+              } else {
+                cellsHtml += `<div class="bingo-cell" data-num="${val}">${val}</div>`;
+              }
+            });
+          });
 
-      activeBingoCardEl.innerHTML = `
-        <div class="bingo-letters">
-          <div>B</div><div>I</div><div>N</div><div>G</div><div>O</div>
-        </div>
-        <div class="bingo-grid" id="bingo-5x5-grid">
-          ${cellsHtml}
-        </div>
-        <button type="button" id="claim-bingo-btn" class="bingo-claim-btn">BINGO!</button>
-        <div id="bingo-result-msg" class="game-note">Tap numbers manually to mark, then press BINGO!</div>
-      `;
+          return `
+            <div class="bingo-board-wrap" data-cartela-board="${cartelaNum}">
+              <div class="card-top-label">Cartela #${cartelaNum}</div>
+              <div class="bingo-letters">
+                <div>B</div><div>I</div><div>N</div><div>G</div><div>O</div>
+              </div>
+              <div class="bingo-grid" id="bingo-5x5-grid-${idx}">
+                ${cellsHtml}
+              </div>
+              <button type="button" class="bingo-claim-btn" data-claim-cartela="${cartelaNum}" data-grid-id="bingo-5x5-grid-${idx}">BINGO! (#${cartelaNum})</button>
+              <div class="game-note" id="bingo-result-msg-${idx}">Tap numbers manually to mark, then press BINGO!</div>
+            </div>
+          `;
+        })
+        .join("");
 
       activeBingoCardEl.querySelectorAll(".bingo-cell:not(.free-cell)").forEach((cell) => {
         cell.addEventListener("click", () => {
@@ -1221,19 +1264,22 @@
         });
       });
 
-      const claimBtn = document.getElementById("claim-bingo-btn");
-      const resultEl = document.getElementById("bingo-result-msg");
-      const bingoGridEl = document.getElementById("bingo-5x5-grid");
+      activeBingoCardEl.querySelectorAll(".bingo-claim-btn").forEach((claimBtn, idx) => {
+        const cartelaNum = claimBtn.dataset.claimCartela;
+        const gridId = claimBtn.dataset.gridId;
+        const resultEl = document.getElementById(`bingo-result-msg-${idx}`);
+        const bingoGridEl = document.getElementById(gridId);
 
-      claimBtn.addEventListener("click", () => {
-        if (isGameEnded) return;
-        const winLine = checkWinningLine(bingoGridEl);
-        if (winLine) {
-          claimBtn.disabled = true;
-          submitBingoClaim(winLine);
-        } else {
-          resultEl.textContent = "Not a complete Bingo line yet — keep marking!";
-        }
+        claimBtn.addEventListener("click", () => {
+          if (isGameEnded) return;
+          const winLine = checkWinningLine(bingoGridEl);
+          if (winLine) {
+            claimBtn.disabled = true;
+            submitBingoClaim(cartelaNum, winLine);
+          } else if (resultEl) {
+            resultEl.textContent = "Not a complete Bingo line yet — keep marking!";
+          }
+        });
       });
     }
 
@@ -1267,43 +1313,64 @@
         return;
       }
 
-      if (!db) {
-        selectedCartelaNum = cartelaNum;
-        hideCartelaFromScreen(cartelaNum);
-        myCartelaDisplayEl.innerHTML = `<span class="badge">#${cartelaNum}</span>`;
-        statusEl.textContent = `Cartela #${cartelaNum} selected (local mode).`;
+      if (selectedCartelaNums.includes(cartelaNum)) {
+        statusEl.textContent = `You already selected Cartela #${cartelaNum}.`;
         return;
       }
 
-      const cartelaRef = db.ref(`${SELECTED_CARTELAS_PATH}/${cartelaNum}`);
-      statusEl.textContent = `Selecting Cartela #${cartelaNum}...`;
+      if (selectedCartelaNums.length >= MAX_CARTELAS_PER_USER) {
+        statusEl.textContent = `You can select at most ${MAX_CARTELAS_PER_USER} cartelas per round.`;
+        return;
+      }
 
-      cartelaRef.transaction(
-        (currentValue) => {
-          if (currentValue !== null) return;
-          return {
-            userId: currentUserId,
-            username: tgUser && tgUser.username ? tgUser.username : "",
-            selectedAt: Date.now()
-          };
-        },
-        (error, committed) => {
-          if (error) {
-            statusEl.textContent = `Error: ${error.message}`;
-            return;
-          }
-          if (!committed) {
-            hideCartelaFromScreen(cartelaNum);
-            statusEl.textContent = `Cartela #${cartelaNum} has already been taken by another player.`;
-            return;
-          }
+      if (currentBalance < CARTELA_PRICE_BIRR) {
+        statusEl.textContent = `Insufficient balance. Each cartela costs ${CARTELA_PRICE_BIRR} Birr.`;
+        return;
+      }
 
-          selectedCartelaNum = cartelaNum;
-          hideCartelaFromScreen(cartelaNum);
-          myCartelaDisplayEl.innerHTML = `<span class="badge">#${cartelaNum}</span>`;
-          statusEl.textContent = `Cartela #${cartelaNum} selected successfully.`;
+      if (!db) return;
+
+      const userBalRef = db.ref(`users/${currentUserId}/balance`);
+      statusEl.textContent = `Selecting Cartela #${cartelaNum} (${CARTELA_PRICE_BIRR} Birr)...`;
+
+      userBalRef.transaction((curr) => {
+        const bal = Number(curr || 0);
+        if (bal < CARTELA_PRICE_BIRR) return;
+        return bal - CARTELA_PRICE_BIRR;
+      }, (balErr, balCommitted) => {
+        if (balErr || !balCommitted) {
+          statusEl.textContent = `Insufficient balance (${CARTELA_PRICE_BIRR} Birr required).`;
+          return;
         }
-      );
+
+        const cartelaRef = db.ref(`${SELECTED_CARTELAS_PATH}/${cartelaNum}`);
+        cartelaRef.transaction(
+          (currentValue) => {
+            if (currentValue !== null) return;
+            return {
+              userId: currentUserId,
+              username: tgUser && tgUser.username ? tgUser.username : "",
+              price: CARTELA_PRICE_BIRR,
+              selectedAt: Date.now()
+            };
+          },
+          (error, committed) => {
+            if (error || !committed) {
+              userBalRef.transaction((curr) => Number(curr || 0) + CARTELA_PRICE_BIRR);
+              hideCartelaFromScreen(cartelaNum);
+              statusEl.textContent = `Cartela #${cartelaNum} was already taken. ${CARTELA_PRICE_BIRR} Birr refunded.`;
+              return;
+            }
+
+            if (!selectedCartelaNums.includes(cartelaNum)) {
+              selectedCartelaNums.push(cartelaNum);
+            }
+            hideCartelaFromScreen(cartelaNum);
+            updateMyCartelaDisplay();
+            statusEl.textContent = `Cartela #${cartelaNum} selected (-${CARTELA_PRICE_BIRR} Birr).`;
+          }
+        );
+      });
     }
 
     function listenToSelectedCartelas() {
@@ -1314,9 +1381,9 @@
         const val = snapshot.val();
         if (cartelaNum) {
           hideCartelaFromScreen(cartelaNum);
-          if (val && String(val.userId) === currentUserId) {
-            selectedCartelaNum = cartelaNum;
-            myCartelaDisplayEl.innerHTML = `<span class="badge">#${cartelaNum}</span>`;
+          if (val && String(val.userId) === currentUserId && !selectedCartelaNums.includes(cartelaNum)) {
+            selectedCartelaNums.push(cartelaNum);
+            updateMyCartelaDisplay();
           }
         }
       });
@@ -1329,14 +1396,22 @@
     // ==========================================
     // INITIALIZE APP
     // ==========================================
-    initTelegramAndFirebase();
-    bindCallerButtons();
-    buildCartelaGrid(TOTAL_CARTELAS);
-    listenToUserWalletAndTransactions();
-    listenToSelectedCartelas();
-    listenToCalledNumbers();
-    listenToGameStatus();
-    startSelectionTimer(SELECTION_SECONDS);
+    function safeRun(fn, label = "") {
+      try {
+        fn();
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `${label} error: ${err.message}`;
+      }
+    }
+
+    safeRun(initTelegramAndFirebase, "Init");
+    safeRun(bindCallerButtons, "Caller");
+    safeRun(() => buildCartelaGrid(TOTAL_CARTELAS), "Grid");
+    safeRun(listenToUserWalletAndTransactions, "Wallet");
+    safeRun(listenToSelectedCartelas, "Cartelas");
+    safeRun(listenToCalledNumbers, "Called");
+    safeRun(listenToGameStatus, "Status");
+    safeRun(() => startSelectionTimer(SELECTION_SECONDS), "Timer");
   </script>
 </body>
 </html>
