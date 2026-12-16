@@ -4,8 +4,8 @@ import requests
 import telebot
 from telebot import types
 
-BOT_TOKEN = "YOUR_TELEGRAM_BOT_TOKEN"
-ADMIN_CHAT_ID = 123456789  # የአንተን የቴሌግራም numeric chat ID እዚህ አስገባ
+BOT_TOKEN = "9024782426:AAFS-tPDN0DsZ-qrxHHjFWpRegU3X9LI62c"
+ADMIN_CHAT_ID = 7253155766  # የአንተን የቴሌግራም numeric chat ID እዚህ አስገባ
 FIREBASE_DB_URL = "https://reche-bingo1-default-rtdb.firebaseio.com"
 
 bot = telebot.TeleBot(BOT_TOKEN)
