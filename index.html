@@ -561,7 +561,7 @@
   <!-- Active Bingo Cartela Screen -->
   <div id="bingo-game-screen" style="display: none;">
     <div class="info-box">
-      <span>Active Cartelas:</span>
+      <span>Prize Pool (80%): <strong id="prize-pool-display" style="color:#4ade80;">0.00 Birr</strong></span>
       <span id="active-cartela-number">None selected</span>
     </div>
 
@@ -590,6 +590,7 @@
     const GAME_STATUS_PATH = "games/current/status";
     const TOTAL_CARTELAS = 400;
     const CARTELA_PRICE_BIRR = 10;
+    const WINNER_SHARE = 0.80; // 80% of total pot goes to winner
     const MAX_CARTELAS_PER_USER = 3;
     const SELECTION_SECONDS = 20;
     const NEXT_ROUND_DELAY_SECONDS = 20;
@@ -598,6 +599,7 @@
     const statusEl = document.getElementById("status-msg");
     const myCartelaDisplayEl = document.getElementById("my-cartela-display");
     const activeCartelaNumberEl = document.getElementById("active-cartela-number");
+    const prizePoolDisplayEl = document.getElementById("prize-pool-display");
     const activeBingoCardEl = document.getElementById("active-bingo-card");
     const timerBoxEl = document.getElementById("timer-box");
     const timerDisplayEl = document.getElementById("timer-display");
@@ -612,6 +614,7 @@
     let db = null;
 
     let selectedCartelaNums = [];
+    let totalSelectedCountInRound = 0;
     let secondsLeft = SELECTION_SECONDS;
     let timerInterval = null;
     let claimSubmitted = false;
@@ -620,6 +623,7 @@
     let currentBalance = 0;
     let depositItems = [];
     let withdrawalItems = [];
+    let winItems = [];
     let isAdminUnlocked = false;
     let isGameEnded = false;
     let nextRoundCountdownTimer = null;
@@ -656,6 +660,17 @@
         if (statusEl) {
           statusEl.textContent = "Firebase init notice: " + err.message;
         }
+      }
+    }
+
+    function calculateCurrentPrizeBirr() {
+      const count = Math.max(totalSelectedCountInRound, selectedCartelaNums.length);
+      return Number((count * CARTELA_PRICE_BIRR * WINNER_SHARE).toFixed(2));
+    }
+
+    function updatePrizePoolDisplay() {
+      if (prizePoolDisplayEl) {
+        prizePoolDisplayEl.textContent = `${calculateCurrentPrizeBirr().toFixed(2)} Birr`;
       }
     }
 
@@ -796,7 +811,8 @@
 
       const combined = [
         ...depositItems.map((d) => ({ ...d, type: "DEPOSIT" })),
-        ...withdrawalItems.map((w) => ({ ...w, type: "WITHDRAW" }))
+        ...withdrawalItems.map((w) => ({ ...w, type: "WITHDRAW" })),
+        ...winItems.map((p) => ({ ...p, type: "BINGO WIN", method: `Cartela #${p.cartelaNumber || ""}`, status: "credited" }))
       ].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 
       if (combined.length === 0) {
@@ -806,7 +822,7 @@
 
       txListEl.innerHTML = combined
         .map((tx) => {
-          const sign = tx.type === "DEPOSIT" ? "+" : "-";
+          const sign = tx.type === "WITHDRAW" ? "-" : "+";
           return `
             <div class="tx-item">
               <div>
@@ -836,6 +852,12 @@
       db.ref("withdrawals").orderByChild("userId").equalTo(currentUserId).on("value", (snap) => {
         const val = snap.val() || {};
         withdrawalItems = Object.entries(val).map(([id, item]) => ({ id, ...item }));
+        renderTransactionsList();
+      });
+
+      db.ref("payouts").orderByChild("userId").equalTo(currentUserId).on("value", (snap) => {
+        const val = snap.val() || {};
+        winItems = Object.entries(val).map(([id, item]) => ({ id, ...item }));
         renderTransactionsList();
       });
     }
@@ -983,7 +1005,7 @@
     }
 
     // ==========================================
-    // WIN -> 20s COUNTDOWN -> NEXT ROUND
+    // WIN -> AUTO BALANCE CREDIT -> 20s NEXT ROUND
     // ==========================================
     function clearNextRoundCountdown() {
       if (nextRoundCountdownTimer) {
@@ -1152,22 +1174,52 @@
       return null;
     }
 
+    function awardWinnerBalance(cartelaNum, winLine, prizeAmount) {
+      if (!db || prizeAmount <= 0) return;
+
+      const userBalRef = db.ref(`users/${currentUserId}/balance`);
+      userBalRef.transaction((curr) => {
+        return Number((Number(curr || 0) + prizeAmount).toFixed(2));
+      }, (err, committed) => {
+        if (!err && committed) {
+          db.ref("payouts").push().set({
+            userId: currentUserId,
+            username: tgUser && tgUser.username ? tgUser.username : "",
+            cartelaNumber: cartelaNum,
+            line: winLine,
+            amount: prizeAmount,
+            timestamp: Date.now()
+          });
+        }
+      });
+    }
+
     function submitBingoClaim(cartelaNum, winLine) {
       if (claimSubmitted) return;
       claimSubmitted = true;
 
-      const winText = `Cartela #${cartelaNum} (${winLine})`;
+      const prizeAmount = calculateCurrentPrizeBirr();
+      const winText = `Cartela #${cartelaNum} (${winLine}) • +${prizeAmount.toFixed(2)} Birr added to balance!`;
 
       if (db) {
-        db.ref(BINGO_CLAIMS_PATH).push().set({
-          userId: currentUserId,
-          username: tgUser && tgUser.username ? tgUser.username : "",
-          cartelaNumber: cartelaNum,
-          line: winLine,
-          status: "pending",
-          timestamp: Date.now()
+        // Atomically set game status to "win" only if not already "win"
+        db.ref(GAME_STATUS_PATH).transaction((currStatus) => {
+          if (currStatus === "win" || currStatus === "ended") return;
+          return "win";
+        }, (err, committed) => {
+          if (!err && committed) {
+            db.ref(BINGO_CLAIMS_PATH).push().set({
+              userId: currentUserId,
+              username: tgUser && tgUser.username ? tgUser.username : "",
+              cartelaNumber: cartelaNum,
+              line: winLine,
+              prizeAmount: prizeAmount,
+              status: "approved",
+              timestamp: Date.now()
+            });
+            awardWinnerBalance(cartelaNum, winLine, prizeAmount);
+          }
         });
-        db.ref(GAME_STATUS_PATH).set("win");
       }
 
       triggerWinAndMoveToNextRound(winText);
@@ -1220,6 +1272,7 @@
       clearInterval(timerInterval);
       clearNextRoundCountdown();
       selectedCartelaNums = [];
+      totalSelectedCountInRound = 0;
       claimSubmitted = false;
       isGameEnded = false;
       calledNumbersList = [];
@@ -1235,6 +1288,7 @@
       }
 
       updateMyCartelaDisplay();
+      updatePrizePoolDisplay();
       activeCartelaNumberEl.textContent = "None selected";
       statusEl.textContent = "";
       renderCalledNumbersUI();
@@ -1245,6 +1299,7 @@
 
     function renderActiveBingoCartela() {
       renderCalledNumbersUI();
+      updatePrizePoolDisplay();
 
       if (!selectedCartelaNums.length) {
         activeCartelaNumberEl.textContent = "None selected";
@@ -1408,3 +1463,46 @@
     function listenToSelectedCartelas() {
       if (!db) return;
       const selectedRef = db.ref(SELECTED_CARTELAS_PATH);
+      selectedRef.on("child_added", (snapshot) => {
+        const cartelaNum = snapshot.key;
+        const val = snapshot.val();
+        if (cartelaNum) {
+          hideCartelaFromScreen(cartelaNum);
+          if (val && String(val.userId) === currentUserId && !selectedCartelaNums.includes(cartelaNum)) {
+            selectedCartelaNums.push(cartelaNum);
+            updateMyCartelaDisplay();
+          }
+        }
+      });
+
+      selectedRef.on("value", (snapshot) => {
+        const val = snapshot.val();
+        totalSelectedCountInRound = val ? Object.keys(val).length : 0;
+        updatePrizePoolDisplay();
+
+        if (!snapshot.exists() && !isGameEnded) resetRoundUI();
+      });
+    }
+
+    // ==========================================
+    // INITIALIZE APP
+    // ==========================================
+    function safeRun(fn, label = "") {
+      try {
+        fn();
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `${label} error: ${err.message}`;
+      }
+    }
+
+    safeRun(initTelegramAndFirebase, "Init");
+    safeRun(bindCallerButtons, "Caller");
+    safeRun(() => buildCartelaGrid(TOTAL_CARTELAS), "Grid");
+    safeRun(listenToUserWalletAndTransactions, "Wallet");
+    safeRun(listenToSelectedCartelas, "Cartelas");
+    safeRun(listenToCalledNumbers, "Called");
+    safeRun(listenToGameStatus, "Status");
+    safeRun(() => startSelectionTimer(SELECTION_SECONDS), "Timer");
+  </script>
+</body>
+</html>
