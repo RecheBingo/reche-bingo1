@@ -574,7 +574,7 @@
   <!-- Derash Birr & Players/Cartelas Summary -->
   <div class="derash-summary-box">
     <div>
-      <div class="derash-sub">Derash Birr (80% Prize)</div>
+      <div class="derash-sub">Derash Birr (75% Prize)</div>
       <div id="derash-birr-display" class="derash-value">0.00 Birr</div>
     </div>
     <div style="text-align:right;">
@@ -626,7 +626,7 @@
     const GAME_STATUS_PATH = "games/current/status";
     const TOTAL_CARTELAS = 400;
     const CARTELA_PRICE_BIRR = 10;
-    const WINNER_SHARE = 0.80; // 80% of total pot goes to winner
+    const WINNER_SHARE = 0.75; // 75% of total pot goes to winner
     const MAX_CARTELAS_PER_USER = 3;
     const SELECTION_SECONDS = 20;
     const NEXT_ROUND_DELAY_SECONDS = 20;
@@ -981,4 +981,9 @@
 
     function bindCallerButtons() {
       const callOneBtn = document.getElementById("call-one-btn");
-      const autoCallBtn = document.getElementById("auto-call-btn
+      const autoCallBtn = document.getElementById("auto-call-btn");
+      const clearCallsBtn = document.getElementById("clear-calls-btn");
+      const newRoundBtn = document.getElementById("new-round-btn");
+
+      if (callOneBtn) {
+        callOneBtn.onclick = () =>
