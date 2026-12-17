@@ -84,6 +84,119 @@
       cursor: pointer;
     }
 
+    /* Unified Profile + Bonus + Referral Card */
+    .unified-profile-card {
+      background: var(--surface);
+      border: 1px solid #38bdf8;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .profile-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .profile-name {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .profile-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .bonus-pill {
+      background: #14532d;
+      border: 1px solid #22c55e;
+      color: #dcfce7;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    .sub-balance-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .sub-bal-box {
+      background: #0f172a;
+      border: 1px solid var(--surface-2);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .sub-bal-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .sub-bal-val {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #4ade80;
+      margin-top: 2px;
+    }
+
+    .sub-bal-val.bonus-val {
+      color: #7dd3fc;
+    }
+
+    .referral-block {
+      background: #0f172a;
+      border: 1px solid var(--surface-2);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .referral-title {
+      font-weight: 800;
+      color: #7dd3fc;
+      font-size: 0.88rem;
+      margin-bottom: 6px;
+    }
+
+    .referral-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .referral-input {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--surface-2);
+      background: var(--surface);
+      color: #e2e8f0;
+      font-size: 0.8rem;
+    }
+
+    .btn-copy {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 9px;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
     .wallet-card {
       background: var(--surface);
       border: 1px solid var(--surface-2);
@@ -124,49 +237,6 @@
     .btn-deposit { background: var(--success); }
     .btn-withdraw { background: var(--danger); }
     .btn-tx { background: var(--surface-2); }
-
-    .referral-card {
-      background: var(--surface);
-      border: 1px solid #38bdf8;
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 14px;
-    }
-
-    .referral-title {
-      font-weight: 800;
-      color: #7dd3fc;
-      font-size: 0.95rem;
-      margin-bottom: 6px;
-    }
-
-    .referral-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .referral-input {
-      flex: 1;
-      padding: 8px 10px;
-      border-radius: 9px;
-      border: 1px solid var(--surface-2);
-      background: #0f172a;
-      color: #e2e8f0;
-      font-size: 0.82rem;
-    }
-
-    .btn-copy {
-      padding: 8px 12px;
-      border: none;
-      border-radius: 9px;
-      background: var(--primary);
-      color: #ffffff;
-      font-weight: 700;
-      font-size: 0.82rem;
-      cursor: pointer;
-      white-space: nowrap;
-    }
 
     .panel-box {
       margin-top: 12px;
@@ -631,6 +701,39 @@
     </div>
   </div>
 
+  <!-- Unified Profile + Bonus + Referral Card -->
+  <div class="unified-profile-card">
+    <div class="profile-top">
+      <div>
+        <div id="profile-name-display" class="profile-name">Player Profile</div>
+        <div id="profile-meta-display" class="profile-sub">ID: guest_user • Invited: 0</div>
+      </div>
+      <span id="profile-bonus-badge" class="bonus-pill">+10.00 Birr Bonus</span>
+    </div>
+
+    <div class="sub-balance-grid">
+      <div class="sub-bal-box">
+        <div class="sub-bal-label">MAIN BALANCE</div>
+        <div id="main-balance-display" class="sub-bal-val">0.00 Birr</div>
+      </div>
+      <div class="sub-bal-box">
+        <div class="sub-bal-label">WELCOME BONUS</div>
+        <div id="bonus-balance-display" class="sub-bal-val bonus-val">10.00 Birr</div>
+      </div>
+    </div>
+
+    <div class="referral-block">
+      <div class="referral-title">Referral Link (+10 Birr Signup Bonus)</div>
+      <div class="referral-row">
+        <input type="text" id="referral-link-input" class="referral-input" readonly />
+        <button type="button" id="copy-referral-btn" class="btn-copy">Copy Link</button>
+      </div>
+      <div id="referral-status-msg" class="game-note" style="margin-top:6px;">
+        New players get 10.00 Birr bonus on registration. Invited: <strong id="invited-count-display">0</strong>
+      </div>
+    </div>
+  </div>
+
   <!-- Admin Login & Controls -->
   <div id="admin-card" class="admin-card">
     <div class="admin-title">Admin Access</div>
@@ -727,18 +830,6 @@
     </div>
   </div>
 
-  <!-- Referral Link & 10 Birr Signup Bonus -->
-  <div class="referral-card">
-    <div class="referral-title">Referral Link (+10 Birr Welcome Bonus)</div>
-    <div class="referral-row">
-      <input type="text" id="referral-link-input" class="referral-input" readonly />
-      <button type="button" id="copy-referral-btn" class="btn-copy">Copy Link</button>
-    </div>
-    <div id="referral-status-msg" class="game-note" style="margin-top:6px;">
-      New players get 10.00 Birr bonus on registration. Invited: <strong id="invited-count-display">0</strong>
-    </div>
-  </div>
-
   <!-- Derash Birr & Players/Cartelas Summary -->
   <div class="derash-summary-box">
     <div>
@@ -823,12 +914,15 @@
     const selectionScreenEl = document.getElementById("selection-screen");
     const bingoGameScreenEl = document.getElementById("bingo-game-screen");
     const balanceDisplayEl = document.getElementById("user-balance-display");
+    const mainBalanceDisplayEl = document.getElementById("main-balance-display");
+    const bonusBalanceDisplayEl = document.getElementById("bonus-balance-display");
     const walletFeedbackEl = document.getElementById("wallet-feedback");
 
     let tg = null;
     let tgUser = null;
     let currentUserId = "guest_user";
     let referrerUserId = null;
+    let invitedCount = 0;
     let db = null;
 
     let currentRoundId = null;
@@ -854,6 +948,33 @@
     let isAdminUnlocked = false;
     let isGameEnded = false;
     let nextRoundCountdownTimer = null;
+
+    function syncBalanceDisplays() {
+      const formatted = `${currentBalance.toFixed(2)} Birr`;
+      if (balanceDisplayEl) balanceDisplayEl.textContent = formatted;
+      if (mainBalanceDisplayEl) mainBalanceDisplayEl.textContent = formatted;
+
+      const totalBonus = bonusItems.reduce((sum, b) => sum + Number(b.amount || 0), 0);
+      const bonusShown = totalBonus > 0 ? totalBonus : WELCOME_BONUS_BIRR;
+      if (bonusBalanceDisplayEl) bonusBalanceDisplayEl.textContent = `${bonusShown.toFixed(2)} Birr`;
+    }
+
+    function renderProfileCard() {
+      const nameEl = document.getElementById("profile-name-display");
+      const metaEl = document.getElementById("profile-meta-display");
+      const badgeEl = document.getElementById("profile-bonus-badge");
+
+      const displayName = tgUser
+        ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ") || (tgUser.username ? `@${tgUser.username}` : "Telegram Player")
+        : "Guest Player";
+
+      const handlePart = tgUser && tgUser.username ? ` • @${tgUser.username}` : "";
+      const refPart = referrerUserId ? ` • Ref by ${referrerUserId}` : "";
+
+      if (nameEl) nameEl.textContent = displayName;
+      if (metaEl) metaEl.textContent = `ID: ${currentUserId}${handlePart} • Invited: ${invitedCount}${refPart}`;
+      if (badgeEl) badgeEl.textContent = `Bonus: +${WELCOME_BONUS_BIRR.toFixed(2)} Birr`;
+    }
 
     function extractReferrerId() {
       try {
@@ -914,6 +1035,8 @@
 
         db.ref(`users/${currentUserId}/profile`).update({
           userId: currentUserId,
+          firstName: tgUser && tgUser.first_name ? tgUser.first_name : "",
+          lastName: tgUser && tgUser.last_name ? tgUser.last_name : "",
           username: tgUser && tgUser.username ? tgUser.username : "",
           invitedBy: referrerUserId || null,
           joinedAt: Date.now()
@@ -948,9 +1071,10 @@
       if (!db || !currentUserId) return;
       db.ref(`referrals/${currentUserId}`).on("value", (snap) => {
         const val = snap.val() || {};
-        const count = Object.keys(val).length;
+        invitedCount = Object.keys(val).length;
         const countEl = document.getElementById("invited-count-display");
-        if (countEl) countEl.textContent = String(count);
+        if (countEl) countEl.textContent = String(invitedCount);
+        renderProfileCard();
       });
     }
 
@@ -964,6 +1088,8 @@
         tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
         currentUserId = tgUser && tgUser.id ? String(tgUser.id) : "guest_user";
         referrerUserId = extractReferrerId();
+        renderProfileCard();
+        syncBalanceDisplays();
       } catch (_) {}
 
       try {
@@ -1289,12 +1415,13 @@
       if (!db) return;
       db.ref(`users/${currentUserId}/balance`).on("value", (snap) => {
         currentBalance = Number(snap.val() || 0);
-        balanceDisplayEl.textContent = `${currentBalance.toFixed(2)} Birr`;
+        syncBalanceDisplays();
       });
 
       db.ref(`bonuses/${currentUserId}`).on("value", (snap) => {
         const val = snap.val() || {};
         bonusItems = Object.entries(val).map(([id, item]) => ({ id, ...item }));
+        syncBalanceDisplays();
         renderTransactionsList();
       });
 
@@ -1671,376 +1798,4 @@
       const pool = [];
       for (let n = min; n <= max; n++) pool.push(n);
       for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(rng() * (i + 1));
-        [pool[i], pool[j]] = [pool[j], pool[i]];
-      }
-      return pool.slice(0, count);
-    }
-
-    function generateCartelaGridData(cartelaNum) {
-      const rng = seededRandom(Number(cartelaNum) * 9973 + 131);
-      const cols = [
-        pickColumnNumbers(1, 15, 5, rng),
-        pickColumnNumbers(16, 30, 5, rng),
-        pickColumnNumbers(31, 45, 5, rng),
-        pickColumnNumbers(46, 60, 5, rng),
-        pickColumnNumbers(61, 75, 5, rng)
-      ];
-
-      const rows = [];
-      for (let r = 0; r < 5; r++) {
-        const row = [];
-        for (let c = 0; c < 5; c++) {
-          row.push(r === 2 && c === 2 ? "FREE" : cols[c][r]);
-        }
-        rows.push(row);
-      }
-      return rows;
-    }
-
-    function isCellMarked(bingoGridEl, rowIndex, colIndex) {
-      const cell = bingoGridEl.children[rowIndex * 5 + colIndex];
-      return Boolean(cell && cell.classList.contains("marked"));
-    }
-
-    function checkWinningLine(bingoGridEl) {
-      for (let r = 0; r < 5; r++) {
-        let rowWin = true;
-        for (let c = 0; c < 5; c++) {
-          if (!isCellMarked(bingoGridEl, r, c)) { rowWin = false; break; }
-        }
-        if (rowWin) return `Row ${r + 1}`;
-      }
-
-      const letters = ["B", "I", "N", "G", "O"];
-      for (let c = 0; c < 5; c++) {
-        let colWin = true;
-        for (let r = 0; r < 5; r++) {
-          if (!isCellMarked(bingoGridEl, r, c)) { colWin = false; break; }
-        }
-        if (colWin) return `Column ${letters[c]}`;
-      }
-
-      let diag1Win = true;
-      let diag2Win = true;
-      for (let i = 0; i < 5; i++) {
-        if (!isCellMarked(bingoGridEl, i, i)) diag1Win = false;
-        if (!isCellMarked(bingoGridEl, i, 4 - i)) diag2Win = false;
-      }
-      if (diag1Win) return "Main Diagonal";
-      if (diag2Win) return "Opposite Diagonal";
-      return null;
-    }
-
-    function awardWinnerBalance(cartelaNum, winLine, prizeAmount) {
-      if (!db || prizeAmount <= 0) return;
-
-      const userBalRef = db.ref(`users/${currentUserId}/balance`);
-      userBalRef.transaction((curr) => Number((Number(curr || 0) + prizeAmount).toFixed(2)), (err, committed) => {
-        if (!err && committed) {
-          db.ref("payouts").push().set({
-            userId: currentUserId,
-            username: tgUser && tgUser.username ? tgUser.username : "",
-            roundId: currentRoundId,
-            cartelaNumber: cartelaNum,
-            line: winLine,
-            amount: prizeAmount,
-            timestamp: Date.now()
-          });
-        }
-      });
-    }
-
-    function submitBingoClaim(cartelaNum, winLine) {
-      if (claimSubmitted) return;
-      claimSubmitted = true;
-
-      const count = getRoundCartelaCount();
-      const roundTotalBirr = Number((count * CARTELA_PRICE_BIRR).toFixed(2));
-      const prizeAmount = calculateCurrentPrizeBirr();
-      const houseAmount = calculateCurrentHouseBirr();
-      const winText = `Cartela #${cartelaNum} (${winLine}) • Derash +${prizeAmount.toFixed(2)} Birr!`;
-
-      if (db) {
-        db.ref(GAME_STATUS_PATH).transaction((currStatus) => {
-          if (currStatus === "win" || currStatus === "ended") return;
-          return "win";
-        }, (err, committed) => {
-          if (!err && committed) {
-            db.ref(BINGO_CLAIMS_PATH).push().set({
-              userId: currentUserId,
-              username: tgUser && tgUser.username ? tgUser.username : "",
-              roundId: currentRoundId,
-              cartelaNumber: cartelaNum,
-              line: winLine,
-              prizeAmount: prizeAmount,
-              houseAmount: houseAmount,
-              status: "approved",
-              timestamp: Date.now()
-            });
-            awardWinnerBalance(cartelaNum, winLine, prizeAmount);
-            recordHouseShare25Percent(cartelaNum, roundTotalBirr, houseAmount);
-          }
-        });
-      }
-
-      triggerWinAndMoveToNextRound(winText);
-    }
-
-    function checkAndAutoClaimBingo() {
-      if (isGameEnded || claimSubmitted) return;
-      const boards = activeBingoCardEl.querySelectorAll(".bingo-board-wrap[data-cartela-board]");
-      for (const board of boards) {
-        const cartelaNum = board.dataset.cartelaBoard;
-        const grid = board.querySelector(".bingo-grid");
-        if (!grid) continue;
-        const winLine = checkWinningLine(grid);
-        if (winLine) {
-          submitBingoClaim(cartelaNum, winLine);
-          break;
-        }
-      }
-    }
-
-    // ==========================================
-    // CARTELA SELECTION & TAKEN / MINE MARKING
-    // ==========================================
-    function setCartelaButtonState(cartelaNum, state, ownerUserId = "") {
-      const btn = gridEl ? gridEl.querySelector(`.cartela-btn[data-cartela="${cartelaNum}"]`) : null;
-      if (!btn) return;
-
-      btn.classList.remove("taken-marked", "mine-marked");
-
-      if (state === "mine" || String(ownerUserId) === currentUserId) {
-        btn.classList.add("mine-marked");
-        btn.disabled = true;
-        btn.innerHTML = `<span>${cartelaNum}</span><span class="cartela-tag">YOURS</span>`;
-      } else if (state === "taken") {
-        btn.classList.add("taken-marked");
-        btn.disabled = true;
-        btn.innerHTML = `<span>${cartelaNum}</span><span class="cartela-tag">TAKEN</span>`;
-      } else {
-        btn.disabled = false;
-        btn.innerHTML = `<span>${cartelaNum}</span><span class="cartela-tag">FREE</span>`;
-      }
-    }
-
-    function resetAllCartelaButtonsToAvailable() {
-      if (!gridEl) return;
-      gridEl.querySelectorAll(".cartela-btn").forEach((btn) => {
-        const num = btn.dataset.cartela;
-        setCartelaButtonState(num, "free");
-      });
-    }
-
-    function buildCartelaGrid(total = TOTAL_CARTELAS) {
-      try {
-        if (!gridEl) return;
-        const fragment = document.createDocumentFragment();
-        for (let num = 1; num <= total; num++) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "cartela-btn";
-          btn.dataset.cartela = String(num);
-          btn.innerHTML = `<span>${num}</span><span class="cartela-tag">FREE</span>`;
-          btn.addEventListener("click", () => selectCartela(String(num)));
-          fragment.appendChild(btn);
-        }
-        gridEl.innerHTML = "";
-        gridEl.appendChild(fragment);
-      } catch (err) {
-        if (statusEl) statusEl.textContent = "Grid error: " + err.message;
-      }
-    }
-
-    function renderActiveBingoCartela() {
-      renderCalledNumbersUI();
-      updatePrizePoolDisplay();
-
-      if (!selectedCartelaNums.length) {
-        activeCartelaNumberEl.textContent = "None selected";
-        activeBingoCardEl.innerHTML = `<div class="bingo-board-wrap"><p class="game-note">በዚህ ዙር ካርቴላ አልመረጥክም — BINGO ከተባለ በኋላ ቀጣዩ ዙር ለሁሉም ተጫዋቾች በአንድ ላይ ይጀምራል።</p></div>`;
-        return;
-      }
-
-      activeCartelaNumberEl.innerHTML = selectedCartelaNums.map((num) => `<span class="badge">Cartela #${num}</span>`).join("");
-
-      activeBingoCardEl.innerHTML = selectedCartelaNums
-        .map((cartelaNum, idx) => {
-          const rows = generateCartelaGridData(cartelaNum);
-          let cellsHtml = "";
-          rows.forEach((row) => {
-            row.forEach((val) => {
-              if (val === "FREE") cellsHtml += `<div class="bingo-cell free-cell marked">FREE</div>`;
-              else cellsHtml += `<div class="bingo-cell" data-num="${val}">${val}</div>`;
-            });
-          });
-
-          return `
-            <div class="bingo-board-wrap" data-cartela-board="${cartelaNum}">
-              <div class="card-top-label">Cartela #${cartelaNum}</div>
-              <div class="bingo-letters">
-                <div>B</div><div>I</div><div>N</div><div>G</div><div>O</div>
-              </div>
-              <div class="bingo-grid" id="bingo-5x5-grid-${idx}">${cellsHtml}</div>
-              <button type="button" class="bingo-claim-btn" data-claim-cartela="${cartelaNum}" data-grid-id="bingo-5x5-grid-${idx}">BINGO! (#${cartelaNum})</button>
-              <div class="game-note" id="bingo-result-msg-${idx}">Numbers light up automatically when called — BINGO triggers automatically when a line completes!</div>
-            </div>
-          `;
-        })
-        .join("");
-
-      activeBingoCardEl.querySelectorAll(".bingo-cell:not(.free-cell)").forEach((cell) => {
-        cell.addEventListener("click", () => {
-          if (isGameEnded) return;
-          cell.classList.toggle("marked");
-          checkAndAutoClaimBingo();
-        });
-      });
-
-      activeBingoCardEl.querySelectorAll(".bingo-claim-btn").forEach((claimBtn, idx) => {
-        const cartelaNum = claimBtn.dataset.claimCartela;
-        const gridId = claimBtn.dataset.gridId;
-        const resultEl = document.getElementById(`bingo-result-msg-${idx}`);
-        const bingoGridEl = document.getElementById(gridId);
-
-        claimBtn.addEventListener("click", () => {
-          if (isGameEnded) return;
-          const winLine = checkWinningLine(bingoGridEl);
-          if (winLine) {
-            claimBtn.disabled = true;
-            submitBingoClaim(cartelaNum, winLine);
-          } else if (resultEl) {
-            resultEl.textContent = "Not a complete Bingo line yet — keep waiting for called numbers!";
-          }
-        });
-      });
-
-      autoMarkCalledNumbersOnBoards();
-    }
-
-    function selectCartela(cartelaNum) {
-      if (secondsLeft <= 0 || isInCallingPhase || Date.now() >= phaseEndTimeMs) {
-        statusEl.textContent = "Selection time (30s) has ended for this round.";
-        return;
-      }
-
-      if (selectedCartelaNums.includes(cartelaNum)) {
-        statusEl.textContent = `You already selected Cartela #${cartelaNum}.`;
-        return;
-      }
-
-      if (selectedCartelaNums.length >= MAX_CARTELAS_PER_USER) {
-        statusEl.textContent = `You can select at most ${MAX_CARTELAS_PER_USER} cartelas per round.`;
-        return;
-      }
-
-      if (currentBalance < CARTELA_PRICE_BIRR) {
-        statusEl.textContent = `Insufficient balance. Each cartela costs ${CARTELA_PRICE_BIRR} Birr.`;
-        return;
-      }
-
-      if (!db) return;
-
-      const userBalRef = db.ref(`users/${currentUserId}/balance`);
-      statusEl.textContent = `Selecting Cartela #${cartelaNum} (${CARTELA_PRICE_BIRR} Birr)...`;
-
-      userBalRef.transaction((curr) => {
-        const bal = Number(curr || 0);
-        if (bal < CARTELA_PRICE_BIRR) return;
-        return bal - CARTELA_PRICE_BIRR;
-      }, (balErr, balCommitted) => {
-        if (balErr || !balCommitted) {
-          statusEl.textContent = `Insufficient balance (${CARTELA_PRICE_BIRR} Birr required).`;
-          return;
-        }
-
-        const cartelaRef = db.ref(`${SELECTED_CARTELAS_PATH}/${cartelaNum}`);
-        cartelaRef.transaction(
-          (currentValue) => {
-            if (currentValue !== null) return;
-            return {
-              userId: currentUserId,
-              username: tgUser && tgUser.username ? tgUser.username : "",
-              roundId: currentRoundId,
-              price: CARTELA_PRICE_BIRR,
-              selectedAt: Date.now()
-            };
-          },
-          (error, committed) => {
-            if (error || !committed) {
-              userBalRef.transaction((curr) => Number(curr || 0) + CARTELA_PRICE_BIRR);
-              setCartelaButtonState(cartelaNum, "taken");
-              statusEl.textContent = `Cartela #${cartelaNum} was already taken. ${CARTELA_PRICE_BIRR} Birr refunded.`;
-              return;
-            }
-
-            if (!selectedCartelaNums.includes(cartelaNum)) selectedCartelaNums.push(cartelaNum);
-            setCartelaButtonState(cartelaNum, "mine", currentUserId);
-            updateMyCartelaDisplay();
-            statusEl.textContent = `Cartela #${cartelaNum} selected (-${CARTELA_PRICE_BIRR} Birr).`;
-          }
-        );
-      });
-    }
-
-    function listenToSelectedCartelas() {
-      if (!db) return;
-      const selectedRef = db.ref(SELECTED_CARTELAS_PATH);
-
-      selectedRef.on("value", (snapshot) => {
-        const val = snapshot.val() || {};
-        resetAllCartelaButtonsToAvailable();
-
-        const entries = [];
-        const uniqueUsers = new Set();
-        const mineList = [];
-
-        Object.entries(val).forEach(([cartelaNum, item]) => {
-          if (!item) return;
-          entries.push(item);
-          if (item.userId) uniqueUsers.add(String(item.userId));
-
-          if (String(item.userId) === currentUserId) {
-            mineList.push(String(cartelaNum));
-            setCartelaButtonState(String(cartelaNum), "mine", item.userId);
-          } else {
-            setCartelaButtonState(String(cartelaNum), "taken", item.userId);
-          }
-        });
-
-        selectedCartelaNums = mineList;
-        totalSelectedCountInRound = entries.length;
-        activePlayersCountInRound = uniqueUsers.size;
-
-        updateMyCartelaDisplay();
-        updatePrizePoolDisplay();
-      });
-    }
-
-    // ==========================================
-    // INITIALIZE APP
-    // ==========================================
-    function safeRun(fn, label = "") {
-      try {
-        fn();
-      } catch (err) {
-        if (statusEl) statusEl.textContent = `${label} error: ${err.message}`;
-      }
-    }
-
-    safeRun(initTelegramAndFirebase, "Init");
-    safeRun(setupReferralUI, "ReferralUI");
-    safeRun(grantWelcomeBonusIfNewUser, "WelcomeBonus");
-    safeRun(listenToReferralCount, "ReferralCount");
-    safeRun(bindCallerButtons, "Caller");
-    safeRun(() => buildCartelaGrid(TOTAL_CARTELAS), "Grid");
-    safeRun(listenToUserWalletAndTransactions, "Wallet");
-    safeRun(listenToHouseRevenue, "HouseRevenue");
-    safeRun(listenToSelectedCartelas, "Cartelas");
-    safeRun(listenToCalledNumbers, "Called");
-    safeRun(listenToSynchronizedRoundAndStatus, "SyncRound");
-    safeRun(startSynchronizedClockLoop, "SyncClock");
-  </script>
-</body>
-</html>
+        const j = Math.floor(rng()
