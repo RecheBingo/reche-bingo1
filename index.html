@@ -226,6 +226,32 @@
       margin-top: 10px;
     }
 
+    .admin-revenue-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .rev-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .rev-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .rev-val {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #fbbf24;
+      margin-top: 3px;
+    }
+
     .admin-tx-actions {
       display: flex;
       gap: 6px;
@@ -574,6 +600,17 @@
     </div>
 
     <div id="admin-controls-body" class="admin-controls-body">
+      <div class="admin-revenue-grid">
+        <div class="rev-box">
+          <div class="rev-label">Round House (25%)</div>
+          <div id="admin-round-house-display" class="rev-val">0.00 Birr</div>
+        </div>
+        <div class="rev-box">
+          <div class="rev-label">Total House (25%)</div>
+          <div id="admin-total-house-display" class="rev-val">0.00 Birr</div>
+        </div>
+      </div>
+
       <div class="caller-controls">
         <button type="button" id="call-one-btn" class="btn-call">Call Next (1–75)</button>
         <button type="button" id="auto-call-btn" class="btn-call secondary">24/7 Auto: ON</button>
@@ -706,10 +743,12 @@
     const BINGO_CLAIMS_PATH = "games/current/bingoClaims";
     const GAME_STATUS_PATH = "games/current/status";
     const ROUND_STATE_PATH = "games/current/round";
+    const HOUSE_REVENUE_PATH = "houseRevenue";
 
     const TOTAL_CARTELAS = 400;
     const CARTELA_PRICE_BIRR = 10;
     const WINNER_SHARE = 0.75;
+    const HOUSE_SHARE = 0.25;
     const MAX_CARTELAS_PER_USER = 3;
     const SELECTION_SECONDS = 30;
     const NEXT_ROUND_DELAY_SECONDS = 15;
@@ -748,6 +787,7 @@
     let isAutoCallEnabled = true;
     let isInCallingPhase = false;
     let currentBalance = 0;
+    let totalHouseRevenueBirr = 0;
     let depositItems = [];
     let withdrawalItems = [];
     let winItems = [];
@@ -792,17 +832,63 @@
       }
     }
 
+    function getRoundCartelaCount() {
+      return Math.max(totalSelectedCountInRound, selectedCartelaNums.length);
+    }
+
     function calculateCurrentPrizeBirr() {
-      const count = Math.max(totalSelectedCountInRound, selectedCartelaNums.length);
+      const count = getRoundCartelaCount();
       return Number((count * CARTELA_PRICE_BIRR * WINNER_SHARE).toFixed(2));
+    }
+
+    function calculateCurrentHouseBirr() {
+      const count = getRoundCartelaCount();
+      return Number((count * CARTELA_PRICE_BIRR * HOUSE_SHARE).toFixed(2));
     }
 
     function updatePrizePoolDisplay() {
       const derash = calculateCurrentPrizeBirr();
+      const house25 = calculateCurrentHouseBirr();
+      const count = getRoundCartelaCount();
+
       if (prizePoolDisplayEl) prizePoolDisplayEl.textContent = `${derash.toFixed(2)} Birr`;
       if (derashBirrDisplayEl) derashBirrDisplayEl.textContent = `${derash.toFixed(2)} Birr`;
       if (playersCountDisplayEl) playersCountDisplayEl.textContent = `Players: ${activePlayersCountInRound}`;
-      if (roundCartelasCountDisplayEl) roundCartelasCountDisplayEl.textContent = `Cartelas: ${Math.max(totalSelectedCountInRound, selectedCartelaNums.length)}`;
+      if (roundCartelasCountDisplayEl) roundCartelasCountDisplayEl.textContent = `Cartelas: ${count}`;
+
+      const roundHouseEl = document.getElementById("admin-round-house-display");
+      const totalHouseEl = document.getElementById("admin-total-house-display");
+      if (roundHouseEl) roundHouseEl.textContent = `${house25.toFixed(2)} Birr`;
+      if (totalHouseEl) totalHouseEl.textContent = `${totalHouseRevenueBirr.toFixed(2)} Birr`;
+    }
+
+    function listenToHouseRevenue() {
+      if (!db) return;
+      db.ref(HOUSE_REVENUE_PATH).on("value", (snap) => {
+        const val = snap.val();
+        if (!val) {
+          totalHouseRevenueBirr = 0;
+          updatePrizePoolDisplay();
+          return;
+        }
+        const items = Object.values(val);
+        const sum = items.reduce((acc, item) => acc + Number((item && item.amount) || 0), 0);
+        totalHouseRevenueBirr = Number(sum.toFixed(2));
+        updatePrizePoolDisplay();
+      });
+    }
+
+    function recordHouseShare25Percent(cartelaNum, roundTotalBirr, houseBirr) {
+      if (!db || houseBirr <= 0) return;
+      db.ref(HOUSE_REVENUE_PATH).push().set({
+        roundId: currentRoundId,
+        winnerUserId: currentUserId,
+        cartelaNumber: cartelaNum,
+        roundTotalBirr: roundTotalBirr,
+        sharePercent: 25,
+        amount: houseBirr,
+        timestamp: Date.now()
+      });
     }
 
     function updateMyCartelaDisplay() {
@@ -836,6 +922,7 @@
         adminControlsBodyEl.style.display = "block";
         adminPasswordInputEl.value = "";
         adminLoginMsgEl.textContent = "";
+        updatePrizePoolDisplay();
         renderAdminPendingTransactions();
       } else {
         adminLoginMsgEl.textContent = "Incorrect admin password.";
@@ -1503,7 +1590,10 @@
       if (claimSubmitted) return;
       claimSubmitted = true;
 
+      const count = getRoundCartelaCount();
+      const roundTotalBirr = Number((count * CARTELA_PRICE_BIRR).toFixed(2));
       const prizeAmount = calculateCurrentPrizeBirr();
+      const houseAmount = calculateCurrentHouseBirr();
       const winText = `Cartela #${cartelaNum} (${winLine}) • Derash +${prizeAmount.toFixed(2)} Birr!`;
 
       if (db) {
@@ -1519,10 +1609,12 @@
               cartelaNumber: cartelaNum,
               line: winLine,
               prizeAmount: prizeAmount,
+              houseAmount: houseAmount,
               status: "approved",
               timestamp: Date.now()
             });
             awardWinnerBalance(cartelaNum, winLine, prizeAmount);
+            recordHouseShare25Percent(cartelaNum, roundTotalBirr, houseAmount);
           }
         });
       }
@@ -1602,7 +1694,7 @@
 
       if (!selectedCartelaNums.length) {
         activeCartelaNumberEl.textContent = "None selected";
-        activeBingoCardEl.innerHTML = `<div class="bingo-board-wrap"><p class="game-note">You did not select a cartela this round — next round starts together for all players after BINGO.</p></div>`;
+        activeBingoCardEl.innerHTML = `<div class="bingo-board-wrap"><p class="game-note">በዚህ ዙር ካርቴላ አልመረጥክም — BINGO ከተባለ በኋላ ቀጣዩ ዙር ለሁሉም ተጫዋቾች በአንድ ላይ ይጀምራል።</p></div>`;
         return;
       }
 
@@ -1776,6 +1868,7 @@
     safeRun(bindCallerButtons, "Caller");
     safeRun(() => buildCartelaGrid(TOTAL_CARTELAS), "Grid");
     safeRun(listenToUserWalletAndTransactions, "Wallet");
+    safeRun(listenToHouseRevenue, "HouseRevenue");
     safeRun(listenToSelectedCartelas, "Cartelas");
     safeRun(listenToCalledNumbers, "Called");
     safeRun(listenToSynchronizedRoundAndStatus, "SyncRound");
