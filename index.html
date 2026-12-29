@@ -2337,7 +2337,14 @@
         const item = {label: amount+" bet • "+multiplier.toFixed(2)+"x", win};
         history.unshift(item); myHistory.unshift(item);
         save(); showHistory();
-        $("av-message").textContent = crashed ? "✈ FLIGHT CRASHED" : "✓ CASHED OUT: "+win+" CREDITS";
+        $("av-message").textContent = crashed
+          ? "✈ FLIGHT CRASHED"
+          : "✓ CASHED OUT: +" + win + " DEMO CREDITS";
+        if (!crashed) {
+          alert("CASH OUT SUCCESS!\n\nReceived: " + win +
+            " DEMO CREDITS\nNet profit: " + (win - amount) +
+            " DEMO CREDITS\nMultiplier: " + multiplier.toFixed(2) + "x");
+        }
         $("av-play").textContent = "BET AGAIN";
         $("av-play").classList.remove("av-cashout");
       }
