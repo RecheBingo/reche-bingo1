@@ -771,6 +771,8 @@
         <button data-av-bet="100">100</button>
       </div>
       <button id="av-play" type="button">BET</button>
+      <button id="av-auto" type="button">▶ AUTO PLAY</button>
+      <button id="av-stop" type="button" disabled>■ STOP AUTO</button>
       <div class="av-note">Virtual demo credits only. No real-money betting or payouts.</div>
     </div>
     <div class="av-tabs">
@@ -2302,6 +2304,7 @@
       }
       let amount = 10, running = false, cashed = false;
       let multiplier = 1, crashAt = 0, startedAt = 0, timer = null;
+      let autoPlay = false, autoTimer = null;
       let history = [], myHistory = [], tab = "all";
 
       function save() {
@@ -2347,6 +2350,19 @@
         }
         $("av-play").textContent = "BET AGAIN";
         $("av-play").classList.remove("av-cashout");
+        if (autoPlay) {
+          autoTimer = setTimeout(() => {
+            if (autoPlay && credits >= amount) start();
+            else stopAuto("AUTO PLAY STOPPED: NOT ENOUGH DEMO CREDITS");
+          }, 1800);
+        }
+      }
+      function stopAuto(message = "AUTO PLAY STOPPED") {
+        autoPlay = false;
+        clearTimeout(autoTimer);
+        $("av-auto").disabled = false;
+        $("av-stop").disabled = true;
+        $("av-message").textContent = message;
       }
       function tick() {
         const elapsed = (Date.now()-startedAt)/1000;
@@ -2392,6 +2408,18 @@
         b.addEventListener("click", () => setAmount(Number(b.dataset.avBet)))
       );
       $("av-play").addEventListener("click", start);
+      $("av-auto").addEventListener("click", () => {
+        if (running || autoPlay) return;
+        if (credits < amount) {
+          $("av-message").textContent = "NOT ENOUGH DEMO CREDITS";
+          return;
+        }
+        autoPlay = true;
+        $("av-auto").disabled = true;
+        $("av-stop").disabled = false;
+        start();
+      });
+      $("av-stop").addEventListener("click", () => stopAuto());
       document.querySelectorAll("[data-av-tab]").forEach(b => b.addEventListener("click", () => {
         tab = b.dataset.avTab;
         document.querySelectorAll(".av-tab").forEach(x=>x.classList.toggle("active",x===b));
