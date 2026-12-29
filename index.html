@@ -2291,8 +2291,15 @@
 
       const $ = id => document.getElementById(id);
       const storeKey = "reche_aviator_demo_credits_v1";
+      const initKey = storeKey + "_initialized";
       let credits = Number(localStorage.getItem(storeKey));
-      if (!Number.isFinite(credits) || credits < 0) credits = 1000;
+      if (localStorage.getItem(initKey) !== "1") {
+        credits = 1000;
+        localStorage.setItem(storeKey, "1000");
+        localStorage.setItem(initKey, "1");
+      } else if (!Number.isFinite(credits) || credits < 0) {
+        credits = 0;
+      }
       let amount = 10, running = false, cashed = false;
       let multiplier = 1, crashAt = 0, startedAt = 0, timer = null;
       let history = [], myHistory = [], tab = "all";
