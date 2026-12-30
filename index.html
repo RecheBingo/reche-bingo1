@@ -728,7 +728,175 @@
   .av-history-row {display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px solid #302944}
   .av-empty {color:#aaa2c3;text-align:center;padding:12px}
 
-  </style>
+
+  /* RECHE AVIATOR MODERN DESIGN */
+  #aviator-demo-screen {
+    background:#080808;
+    color:#fff;
+    padding:10px;
+  }
+  .av-top {
+    background:#111;
+    padding:12px;
+    border-radius:12px;
+  }
+  .av-demo-tag {
+    background:#b90043;
+    color:white;
+  }
+  .av-credit {
+    background:#111;
+    border:1px solid #292929;
+    color:#aaa;
+  }
+  .av-stage {
+    height:270px;
+    border-radius:12px;
+    border:1px solid #29202f;
+    background:
+      radial-gradient(ellipse at 50% 100%,#4a124b 0%,#210c28 42%,#08080d 85%);
+  }
+  .av-glow {
+    background:repeating-conic-gradient(
+      from 250deg at 50% 100%,
+      #ff176b18 0deg 3deg,
+      transparent 3deg 12deg
+    );
+  }
+  #av-line {
+    stroke:#ff174f;
+    stroke-width:4;
+    filter:drop-shadow(0 0 5px #ff174f);
+  }
+  #av-multiplier {
+    top:35%;
+    font-size:48px;
+    color:white;
+    text-shadow:0 0 18px #ff174f;
+  }
+  #av-plane {
+    filter:drop-shadow(0 0 8px #ff174f);
+    font-size:34px;
+  }
+  .av-controls {
+    background:#151515;
+    border:1px solid #343434;
+    border-radius:12px;
+  }
+  .av-amount-row button,
+  .av-quick button,
+  .av-tab {
+    background:#242424;
+    border-color:#414141;
+  }
+  #av-play {
+    background:#19b500;
+    min-height:55px;
+    box-shadow:0 3px 12px #19b50033;
+  }
+  #av-play.av-cashout {
+    background:#ed8500;
+    box-shadow:0 3px 12px #ed850044;
+  }
+  #av-auto,#av-stop {
+    width:49%;
+    margin-top:9px;
+    min-height:43px;
+    border:1px solid #444;
+    border-radius:9px;
+    background:#292929;
+    color:white;
+    font-weight:bold;
+  }
+  #av-auto {background:#174c13;border-color:#258c1c}
+  #av-stop {background:#54131d;border-color:#9b2635}
+  #av-auto:disabled,#av-stop:disabled {
+    opacity:.45;
+  }
+  .av-tabs {background:#111;padding:5px;border-radius:10px}
+  .av-tab.active {background:#a90043}
+  #av-history {
+    background:#111;
+    border:1px solid #292929;
+  }
+  .av-history-row {border-color:#292929}
+
+
+/* TWO INDEPENDENT AVIATOR DEMO PANELS */
+.av-two-panels {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.av-bet-panel {
+  display: block !important;
+  visibility: visible !important;
+  min-width: 0;
+  padding: 12px 9px;
+  border: 1px solid #383044;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #21172d, #101016);
+  text-align: center;
+}
+.av-bet-panel h3 {
+  margin: 0 0 10px;
+  color: #fff;
+  font-size: 15px;
+  letter-spacing: 1px;
+}
+.av-bet-panel .av-amount-row {
+  gap: 5px;
+  font-size: 11px;
+}
+.av-bet-panel .av-amount-row button {
+  min-width: 28px;
+  padding: 7px;
+}
+.av-bet-panel .av-quick {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 9px 0;
+}
+.av-bet-panel .av-quick button {
+  min-width: 0;
+  padding: 7px 2px;
+  font-size: 11px;
+}
+.av-bet-button,
+.av-auto-button,
+.av-stop-button {
+  width: 100%;
+  margin-top: 7px;
+  padding: 11px 3px;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  font-weight: 800;
+  font-size: 12px;
+}
+.av-bet-button { background: #16a34a; }
+.av-bet-button.av-cashout { background: #ed7b19; }
+.av-auto-button { background: #315c43; }
+.av-stop-button { background: #7e2934; }
+.av-bet-panel button:disabled { opacity: .45; }
+.av-panel-status {
+  min-height: 30px;
+  margin-top: 9px;
+  color: #d7c5ef;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 360px) {
+  .av-two-panels { gap: 6px; }
+  .av-bet-panel { padding: 9px 5px; }
+  .av-bet-button, .av-auto-button, .av-stop-button {
+    font-size: 10px;
+  }
+}
+
+</style>
 </head>
 <body>
   <div class="header">
@@ -758,23 +926,46 @@
       <div id="av-plane">✈️</div>
       <div id="av-message">READY FOR TAKEOFF</div>
     </div>
-    <div class="av-controls">
-      <div class="av-amount-row">
-        <button id="av-minus" type="button">−</button>
-        <div>BET AMOUNT<br><b id="av-amount">10</b> credits</div>
-        <button id="av-plus" type="button">+</button>
+    <div class="av-two-panels">
+      <div class="av-bet-panel" data-av-panel="1">
+        <h3>BET PANEL 1</h3>
+        <div class="av-amount-row">
+          <button id="av-minus-1" type="button">−</button>
+          <div>BET AMOUNT<br><b id="av-amount-1">10</b> credits</div>
+          <button id="av-plus-1" type="button">+</button>
+        </div>
+        <div class="av-quick">
+          <button data-av-slot="1" data-av-amount="10">10</button>
+          <button data-av-slot="1" data-av-amount="25">25</button>
+          <button data-av-slot="1" data-av-amount="50">50</button>
+          <button data-av-slot="1" data-av-amount="100">100</button>
+        </div>
+        <button class="av-bet-button" id="av-play-1" type="button">BET</button>
+        <button class="av-auto-button" id="av-auto-1" type="button">▶ AUTO PLAY</button>
+        <button class="av-stop-button" id="av-stop-1" type="button" disabled>■ STOP AUTO</button>
+        <div class="av-panel-status" id="av-status-1">READY</div>
       </div>
-      <div class="av-quick">
-        <button data-av-bet="10">10</button>
-        <button data-av-bet="25">25</button>
-        <button data-av-bet="50">50</button>
-        <button data-av-bet="100">100</button>
+
+      <div class="av-bet-panel" data-av-panel="2">
+        <h3>BET PANEL 2</h3>
+        <div class="av-amount-row">
+          <button id="av-minus-2" type="button">−</button>
+          <div>BET AMOUNT<br><b id="av-amount-2">25</b> credits</div>
+          <button id="av-plus-2" type="button">+</button>
+        </div>
+        <div class="av-quick">
+          <button data-av-slot="2" data-av-amount="10">10</button>
+          <button data-av-slot="2" data-av-amount="25">25</button>
+          <button data-av-slot="2" data-av-amount="50">50</button>
+          <button data-av-slot="2" data-av-amount="100">100</button>
+        </div>
+        <button class="av-bet-button" id="av-play-2" type="button">BET</button>
+        <button class="av-auto-button" id="av-auto-2" type="button">▶ AUTO PLAY</button>
+        <button class="av-stop-button" id="av-stop-2" type="button" disabled>■ STOP AUTO</button>
+        <div class="av-panel-status" id="av-status-2">READY</div>
       </div>
-      <button id="av-play" type="button">BET</button>
-      <button id="av-auto" type="button">▶ AUTO PLAY</button>
-      <button id="av-stop" type="button" disabled>■ STOP AUTO</button>
-      <div class="av-note">Virtual demo credits only. No real-money betting or payouts.</div>
     </div>
+    <div class="av-note">Virtual demo credits only. No real-money betting or payouts.</div>
     <div class="av-tabs">
       <button class="av-tab active" data-av-tab="all">ALL BETS</button>
       <button class="av-tab" data-av-tab="mine">MY BETS</button>
@@ -2285,7 +2476,7 @@
     safeRun(listenToSynchronizedRoundAndStatus, "SyncRound");
     safeRun(startSynchronizedClockLoop, "SyncClock");
 
-    // RECHE AVIATOR: isolated demo credits; never accesses the real wallet.
+    // RECHE AVIATOR: two independent demo bet panels, shared flight.
     (() => {
       const screen = document.getElementById("aviator-demo-screen");
       const openBtn = document.getElementById("open-aviator-demo");
@@ -2294,138 +2485,264 @@
       const $ = id => document.getElementById(id);
       const storeKey = "reche_aviator_demo_credits_v1";
       const initKey = storeKey + "_initialized";
+
       let credits = Number(localStorage.getItem(storeKey));
       if (localStorage.getItem(initKey) !== "1") {
         credits = 1000;
         localStorage.setItem(storeKey, "1000");
         localStorage.setItem(initKey, "1");
-      } else if (!Number.isFinite(credits) || credits < 0) {
-        credits = 0;
       }
-      let amount = 10, running = false, cashed = false;
-      let multiplier = 1, crashAt = 0, startedAt = 0, timer = null;
-      let autoPlay = false, autoTimer = null;
-      let history = [], myHistory = [], tab = "all";
+      if (!Number.isFinite(credits) || credits < 0) credits = 0;
+
+      const slots = [
+        { amount: 10, active: false, auto: false, autoTimer: null },
+        { amount: 25, active: false, auto: false, autoTimer: null }
+      ];
+
+      let running = false;
+      let multiplier = 1;
+      let crashAt = 0;
+      let startedAt = 0;
+      let timer = null;
+      let history = [];
+      let tab = "all";
 
       function save() {
         localStorage.setItem(storeKey, String(credits));
         $("av-credits").textContent = credits.toLocaleString();
       }
+
+      function status(i, message) {
+        $("av-status-" + (i + 1)).textContent = message;
+      }
+
+      function updateSlot(i) {
+        const slot = slots[i];
+        const play = $("av-play-" + (i + 1));
+        play.textContent = slot.active ? "CASH OUT" : "BET";
+        play.classList.toggle("av-cashout", slot.active);
+        $("av-auto-" + (i + 1)).disabled = slot.auto;
+        $("av-stop-" + (i + 1)).disabled = !slot.auto;
+        $("av-amount-" + (i + 1)).textContent = slot.amount;
+      }
+
+      function setAmount(i, value) {
+        if (slots[i].active) return;
+        slots[i].amount = Math.max(1, Math.min(1000, value));
+        updateSlot(i);
+      }
+
       function showHistory() {
-        const rows = tab === "mine" ? myHistory : history;
-        const shown = tab === "top" ? [...history].sort((a,b)=>b.win-a.win) : rows;
-        $("av-history").innerHTML = shown.length ? shown.slice(0,20).map(x =>
-          `<div class="av-history-row"><span>${x.label}</span><b>${x.win ? "+"+x.win : "Crashed"} credits</b></div>`
-        ).join("") : '<div class="av-empty">No demo bets yet.</div>';
+        let rows = history;
+        if (tab === "mine") rows = history;
+        if (tab === "top") rows = [...history].sort((a, b) => b.win - a.win);
+
+        $("av-history").innerHTML = rows.length
+          ? rows.slice(0, 20).map(x =>
+              `<div class="av-history-row"><span>${x.label}</span><b>${x.result}</b></div>`
+            ).join("")
+          : '<div class="av-empty">No demo bets yet.</div>';
       }
-      function setAmount(n) {
-        amount = Math.max(1, Math.min(1000, n));
-        $("av-amount").textContent = amount;
+
+      function addHistory(i, result, win) {
+        const item = {
+          label: "PANEL " + (i + 1) + " • " +
+            slots[i].amount + " bet • " + multiplier.toFixed(2) + "x",
+          result,
+          win
+        };
+        history.unshift(item);
+        showHistory();
       }
+
       function resetStage(message) {
         $("av-multiplier").textContent = "1.00x";
         $("av-plane").style.left = "5%";
         $("av-plane").style.top = "66%";
-        $("av-line").setAttribute("d","M8 178 L350 178");
-        $("av-message").textContent = message;
-        $("av-play").textContent = "BET";
-        $("av-play").classList.remove("av-cashout");
-        $("av-play").disabled = false;
-      }
-      function finish(crashed) {
-        clearInterval(timer);
-        running = false;
-        const win = crashed ? 0 : Math.floor(amount * multiplier);
-        if (!crashed) credits += win;
-        const item = {label: amount+" bet • "+multiplier.toFixed(2)+"x", win};
-        history.unshift(item); myHistory.unshift(item);
-        save(); showHistory();
-        $("av-message").textContent = crashed
-          ? "✈ FLIGHT CRASHED"
-          : "✓ CASHED OUT: +" + win + " DEMO CREDITS";
-        if (!crashed) {
-          alert("CASH OUT SUCCESS!\n\nReceived: " + win +
-            " DEMO CREDITS\nNet profit: " + (win - amount) +
-            " DEMO CREDITS\nMultiplier: " + multiplier.toFixed(2) + "x");
-        }
-        $("av-play").textContent = "BET AGAIN";
-        $("av-play").classList.remove("av-cashout");
-        if (autoPlay) {
-          autoTimer = setTimeout(() => {
-            if (autoPlay && credits >= amount) start();
-            else stopAuto("AUTO PLAY STOPPED: NOT ENOUGH DEMO CREDITS");
-          }, 1800);
-        }
-      }
-      function stopAuto(message = "AUTO PLAY STOPPED") {
-        autoPlay = false;
-        clearTimeout(autoTimer);
-        $("av-auto").disabled = false;
-        $("av-stop").disabled = true;
+        $("av-line").setAttribute("d", "M8 178 L350 178");
         $("av-message").textContent = message;
       }
-      function tick() {
-        const elapsed = (Date.now()-startedAt)/1000;
-        multiplier = 1 + elapsed * 0.22;
-        $("av-multiplier").textContent = multiplier.toFixed(2)+"x";
-        const x = Math.min(350, 8 + elapsed*35);
-        const y = Math.max(18, 178 - elapsed*22);
-        $("av-plane").style.left = (x/360*100)+"%";
-        $("av-plane").style.top = (y/190*100)+"%";
-        $("av-line").setAttribute("d",`M8 178 Q${Math.max(30,x*.55)} ${Math.max(40,178-elapsed*8)} ${x} ${y}`);
-        if (multiplier >= crashAt) finish(true);
-      }
-      function start() {
-        if (running) {
-          if (!cashed) { cashed = true; finish(false); }
-          return;
-        }
-        if (credits < amount) {
-          $("av-message").textContent = "NOT ENOUGH DEMO CREDITS";
-          return;
-        }
-        credits -= amount; save();
-        running = true; cashed = false; multiplier = 1;
-        crashAt = 1.3 + Math.random()*3.2;
+
+      function startFlight() {
+        if (running) return;
+        running = true;
+        multiplier = 1;
+        crashAt = 1.3 + Math.random() * 3.2;
         startedAt = Date.now();
         $("av-message").textContent = "FLIGHT IN PROGRESS";
-        $("av-play").textContent = "CASH OUT";
-        $("av-play").classList.add("av-cashout");
         timer = setInterval(tick, 80);
+      }
+
+      function placeBet(i) {
+        const slot = slots[i];
+        if (slot.active) {
+          cashOut(i);
+          return;
+        }
+        if (credits < slot.amount) {
+          status(i, "NOT ENOUGH DEMO CREDITS");
+          if (slot.auto) stopAuto(i, "AUTO STOPPED: LOW CREDITS");
+          return;
+        }
+
+        credits -= slot.amount;
+        slot.active = true;
+        save();
+        updateSlot(i);
+        status(i, "BET PLACED • WAITING FOR CASH OUT");
+
+        if (!running) startFlight();
+        else status(i, "BET PLACED • FLIGHT IN PROGRESS");
+      }
+
+      function cashOut(i) {
+        const slot = slots[i];
+        if (!running || !slot.active) return;
+
+        const payout = Math.floor(slot.amount * multiplier);
+        slot.active = false;
+        credits += payout;
+        save();
+        updateSlot(i);
+        status(i, "CASHED OUT: +" + payout + " DEMO CREDITS");
+        addHistory(i, " + " + payout + " credits", payout);
+      }
+
+      function stopAuto(i, message = "AUTO PLAY STOPPED") {
+        const slot = slots[i];
+        slot.auto = false;
+        clearTimeout(slot.autoTimer);
+        slot.autoTimer = null;
+        updateSlot(i);
+        status(i, message);
+      }
+
+      function scheduleAuto(i) {
+        const slot = slots[i];
+        if (!slot.auto) return;
+
+        slot.autoTimer = setTimeout(() => {
+          if (!slot.auto) return;
+          if (credits < slot.amount) {
+            stopAuto(i, "AUTO STOPPED: NOT ENOUGH CREDITS");
+            return;
+          }
+          placeBet(i);
+        }, 1800);
+      }
+
+      function crashFlight() {
+        clearInterval(timer);
+        timer = null;
+        running = false;
+
+        $("av-message").textContent = "✈ FLIGHT CRASHED";
+
+        slots.forEach((slot, i) => {
+          if (slot.active) {
+            slot.active = false;
+            status(i, "CRASHED • BET LOST");
+            addHistory(i, "CRASHED", 0);
+            updateSlot(i);
+          }
+          scheduleAuto(i);
+        });
+
+        save();
+      }
+
+      function tick() {
+        const elapsed = (Date.now() - startedAt) / 1000;
+        multiplier = 1 + elapsed * 0.22;
+
+        $("av-multiplier").textContent = multiplier.toFixed(2) + "x";
+
+        const x = Math.min(350, 8 + elapsed * 35);
+        const y = Math.max(18, 178 - elapsed * 22);
+        $("av-plane").style.left = (x / 360 * 100) + "%";
+        $("av-plane").style.top = (y / 190 * 100) + "%";
+        $("av-line").setAttribute(
+          "d",
+          `M8 178 Q${Math.max(30, x * .55)} ${Math.max(40, 178 - elapsed * 8)} ${x} ${y}`
+        );
+
+        if (multiplier >= crashAt) crashFlight();
       }
 
       openBtn.addEventListener("click", () => {
         screen.style.display = "block";
         if (window.Telegram && Telegram.WebApp) Telegram.WebApp.expand();
       });
+
       $("av-back").addEventListener("click", () => {
-        if (running) { clearInterval(timer); running = false; }
+        clearInterval(timer);
+        timer = null;
+        running = false;
+
+        slots.forEach((slot, i) => {
+          clearTimeout(slot.autoTimer);
+          slot.autoTimer = null;
+          slot.auto = false;
+          if (slot.active) {
+            credits += slot.amount;
+            slot.active = false;
+          }
+          status(i, "READY");
+          updateSlot(i);
+        });
+
+        save();
+        resetStage("READY FOR TAKEOFF");
         screen.style.display = "none";
       });
-      $("av-minus").addEventListener("click", () => setAmount(amount-10));
-      $("av-plus").addEventListener("click", () => setAmount(amount+10));
-      document.querySelectorAll("[data-av-bet]").forEach(b =>
-        b.addEventListener("click", () => setAmount(Number(b.dataset.avBet)))
-      );
-      $("av-play").addEventListener("click", start);
-      $("av-auto").addEventListener("click", () => {
-        if (running || autoPlay) return;
-        if (credits < amount) {
-          $("av-message").textContent = "NOT ENOUGH DEMO CREDITS";
-          return;
-        }
-        autoPlay = true;
-        $("av-auto").disabled = true;
-        $("av-stop").disabled = false;
-        start();
+
+      slots.forEach((slot, i) => {
+        const n = i + 1;
+
+        $("av-minus-" + n).addEventListener("click", () =>
+          setAmount(i, slot.amount - 10)
+        );
+        $("av-plus-" + n).addEventListener("click", () =>
+          setAmount(i, slot.amount + 10)
+        );
+        $("av-play-" + n).addEventListener("click", () => placeBet(i));
+
+        $("av-auto-" + n).addEventListener("click", () => {
+          if (slot.auto) return;
+          slot.auto = true;
+          updateSlot(i);
+          status(i, "AUTO PLAY ENABLED");
+          if (!slot.active) placeBet(i);
+        });
+
+        $("av-stop-" + n).addEventListener("click", () =>
+          stopAuto(i)
+        );
       });
-      $("av-stop").addEventListener("click", () => stopAuto());
-      document.querySelectorAll("[data-av-tab]").forEach(b => b.addEventListener("click", () => {
-        tab = b.dataset.avTab;
-        document.querySelectorAll(".av-tab").forEach(x=>x.classList.toggle("active",x===b));
-        showHistory();
-      }));
-      save(); resetStage("READY FOR TAKEOFF"); showHistory();
+
+      document.querySelectorAll("[data-av-slot]").forEach(button => {
+        button.addEventListener("click", () => {
+          const i = Number(button.dataset.avSlot) - 1;
+          if (i >= 0 && i < slots.length) {
+            setAmount(i, Number(button.dataset.avAmount));
+          }
+        });
+      });
+
+      document.querySelectorAll("[data-av-tab]").forEach(button => {
+        button.addEventListener("click", () => {
+          tab = button.dataset.avTab;
+          document.querySelectorAll(".av-tab").forEach(b =>
+            b.classList.toggle("active", b === button)
+          );
+          showHistory();
+        });
+      });
+
+      slots.forEach((slot, i) => updateSlot(i));
+      save();
+      resetStage("READY FOR TAKEOFF");
+      showHistory();
     })();
 
   </script>
